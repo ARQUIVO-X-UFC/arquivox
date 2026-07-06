@@ -1,11 +1,10 @@
-import { FaUser, FaLock, FaEye, FaEyeSlash } from 'react-icons/fa';
 import { useState } from 'react';
+import AuthLayout from '../layout/AuthLayout';
 import './Login.css';
 
 const Login = ({ onNavigate, onLogin }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -34,97 +33,77 @@ const Login = ({ onNavigate, onLogin }) => {
     }, 1200);
   };
 
-  const togglePasswordVisibility = () => {
-    setShowPassword(prev => !prev);
-  };
-
   return (
-    <div className="login-card animate-fade-in-up">
-      <div className="login-header">
-        <div className="logo-glow"></div>
-        <h2 className="brand-title">ARQUIVO <span className="highlight">X</span></h2>
-        <p className="brand-subtitle">Acesse a central de inteligência</p>
-      </div>
+    <AuthLayout
+      leftTitle="Plataforma institucional de análise de licitações."
+      leftSubtitle="Centralize editais, automatize o levantamento de preços e entregue resultados consolidados em tempo recorde."
+    >
+      <div className="auth-form-container animate-fade-in-up">
+        
+        <div className="form-header">
+          <button 
+            className="back-btn" 
+            onClick={(e) => { e.preventDefault(); onNavigate('register'); }}
+            type="button"
+          >
+            &larr; Voltar
+          </button>
+          <h2 className="form-title">Acessar plataforma</h2>
+          <p className="form-subtitle">Entre com seu e-mail institucional.</p>
+        </div>
 
-      <form onSubmit={handleSubmit} className="login-form">
-        {error && <div className="error-message animate-fade-in">{error}</div>}
+        <form onSubmit={handleSubmit} className="auth-form">
+          {error && <div className="error-message animate-fade-in">{error}</div>}
 
-        <div className="input-group">
-          <label className="input-label">E-mail</label>
-          <div className="input-wrapper">
+          <div className="input-group">
+            <label className="input-label">E-mail</label>
             <input
               type="email"
-              placeholder="seu-email@dominio.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className={error && !email ? 'input-error' : ''}
               disabled={loading}
               required
             />
-            <FaUser className="input-icon" />
           </div>
-        </div>
 
-        <div className="input-group">
-          <label className="input-label">Senha</label>
-          <div className="input-wrapper">
+          <div className="input-group">
+            <label className="input-label">Senha</label>
             <input
-              type={showPassword ? "text" : "password"}
-              placeholder="Sua senha secreta"
+              type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className={error && !password ? 'input-error' : ''}
               disabled={loading}
               required
             />
-            <div className="password-toggle" onClick={togglePasswordVisibility}>
-              {showPassword ? <FaEye /> : <FaEyeSlash />}
-            </div>
-            <FaLock className="input-icon" />
           </div>
+
+          <button type="submit" className={`submit-btn ${loading ? 'btn-loading' : ''}`} disabled={loading}>
+            {loading ? (
+              <span className="spinner"></span>
+            ) : (
+              'Entrar'
+            )}
+          </button>
+        </form>
+
+        <div className="form-footer">
+          <p>
+            Ainda não tem acesso?{' '}
+            <a
+              href="#register"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('register');
+              }}
+            >
+              Criar conta
+            </a>
+          </p>
         </div>
-
-        <div className="form-actions">
-          <label className="remember-me">
-            <input type="checkbox" disabled={loading} />
-            <span>Lembrar de mim</span>
-          </label>
-          <a
-            href="#forgot"
-            className="forgot-link"
-            onClick={(e) => {
-              e.preventDefault();
-              alert("Instruções de recuperação enviadas para o e-mail cadastrado.");
-            }}
-          >
-            Esqueceu a senha?
-          </a>
-        </div>
-
-        <button type="submit" className={`submit-btn ${loading ? 'btn-loading' : ''}`} disabled={loading}>
-          {loading ? (
-            <span className="spinner"></span>
-          ) : (
-            'Entrar no Painel'
-          )}
-        </button>
-      </form>
-
-      <div className="login-footer">
-        <p>
-          Não tem credenciais?{' '}
-          <a
-            href="#register"
-            onClick={(e) => {
-              e.preventDefault();
-              onNavigate('register');
-            }}
-          >
-            Registrar Conta
-          </a>
-        </p>
       </div>
-    </div>
+    </AuthLayout>
   );
 };
 

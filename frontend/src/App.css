@@ -1,45 +1,20 @@
+/* Reset layout para ocupar 100vh sem margens extras */
 .App {
   display: flex;
-  justify-content: center;
-  align-items: center;
   min-height: 100vh;
-  position: relative;
-  background: radial-gradient(circle at center, rgba(10, 15, 30, 0.4) 0%, rgba(6, 9, 19, 0.95) 100%), url("./assets/bg.webp");
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
-  overflow: hidden;
-  padding: 20px;
+  width: 100vw;
+  overflow: hidden; /* Evitar rolagem se não for necessário */
 }
 
-/* Background overlay animation for depth */
-.App::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: radial-gradient(circle at 30% 20%, rgba(134, 59, 255, 0.08) 0%, transparent 40%),
-              radial-gradient(circle at 80% 70%, rgba(71, 191, 255, 0.06) 0%, transparent 40%);
-  pointer-events: none;
-  z-index: 1;
-}
-
-/* Transition/routing page wrapper */
+/* O wrapper agora usará flex-grow para ocupar a tela inteira */
 .page-container {
   width: 100%;
-  max-width: 1200px;
   display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 2;
-  position: relative;
+  flex: 1;
 }
 
 .page-wrapper {
   width: 100%;
   display: flex;
-  justify-content: center;
-  align-items: center;
+  flex: 1;
 }
