@@ -3,9 +3,12 @@ import AuthLayout from '../layout/AuthLayout';
 import { getLoginResult, getForgotPasswordResult } from '../../lib/auth';
 import './Login.css';
 
+const DEMO_EMAIL = 'teste@teste.x';
+const DEMO_PASSWORD = 'teste123';
+
 const Login = ({ onNavigate, onLogin, users = [] }) => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState(DEMO_EMAIL);
+  const [password, setPassword] = useState(DEMO_PASSWORD);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');

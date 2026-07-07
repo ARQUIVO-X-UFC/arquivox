@@ -69,3 +69,6 @@ cypress/screenshots/
 cypress/videos/
 playwright-report/
 test-results/
+
+# Frontend Testing
+test/

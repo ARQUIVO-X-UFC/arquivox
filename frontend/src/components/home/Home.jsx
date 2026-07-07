@@ -1,11 +1,10 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, Fragment } from 'react';
 import Papa from 'papaparse';
 import DashboardLayout from '../dashboard/DashboardLayout';
 import { 
   FaUpload, 
   FaDownload, 
   FaArrowLeft, 
-  FaStar, 
   FaTruck, 
   FaDollarSign, 
   FaCheck, 
@@ -14,7 +13,9 @@ import {
   FaSearch,
   FaBuilding,
   FaClock,
-  FaSlidersH
+  FaSlidersH,
+  FaChevronDown,
+  FaChevronUp
 } from 'react-icons/fa';
 import './Home.css';
 
@@ -40,31 +41,48 @@ const Home = ({ user, onLogout }) => {
   const [csvData, setCsvData] = useState([]);
   const [results, setResults] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [sortBy, setSortBy] = useState('economy'); // economy, price, quality, delivery
+  const [sortBy, setSortBy] = useState('economy'); 
+  const [expandedRows, setExpandedRows] = useState({});
   const fileInputRef = useRef(null);
 
-  // Algoritmo de matching baseado em qualidade, valor e prazo
+  const toggleRow = (id) => {
+    setExpandedRows(prev => ({
+      ...prev,
+      [id]: !prev[id]
+    }));
+  };
+
+  const handleSelectOffer = (productId, offerIndex) => {
+    setResults(prevResults => 
+      prevResults.map(item => {
+        if (item.id === productId) {
+          return {
+            ...item,
+            selectedOffer: item.allOffers[offerIndex]
+          };
+        }
+        return item;
+      })
+    );
+  };
+
   const matchSuppliers = (products) => {
     return products.map((prod, index) => {
       const prodCategory = (prod.categoria || 'geral').toLowerCase().trim();
       const budgetPrice = parseFloat(prod.preco || 0);
       const quantity = parseInt(prod.quantidade || 1);
 
-      // Gerar código único governamental estruturado
       const categoryPrefix = prodCategory.substring(0, 3).toUpperCase();
       const uniqueCode = `BR-GOV-${categoryPrefix}-${10000 + index}`;
 
-      // Encontrar fornecedores que atendem a categoria
       let candidates = MOCK_SUPPLIERS.filter(sup => 
         sup.categories.some(cat => prodCategory.includes(cat) || cat.includes(prodCategory))
       );
 
-      // Se não houver candidato específico, usa todos os fornecedores
       if (candidates.length === 0) {
         candidates = MOCK_SUPPLIERS;
       }
 
-      // Mapear ofertas para cada candidato
       const offers = candidates.map(sup => {
         const offerPrice = budgetPrice * sup.priceFactor;
         const totalValue = offerPrice * quantity;
@@ -72,8 +90,6 @@ const Home = ({ user, onLogout }) => {
         const savings = budgetTotal - totalValue;
         const savingsPercent = ((budgetPrice - offerPrice) / budgetPrice) * 100;
 
-        // Fórmula heurística de pontuação: prioriza qualidade alta, menor fator de preço (desconto) e menor prazo
-        // Score = (Qualidade * 15) + ((1 - FatorPreço) * 100) - (Prazo * 1.5)
         const score = (sup.quality * 15) + ((1 - sup.priceFactor) * 100) - (sup.deliveryDays * 1.5);
 
         return {
@@ -88,10 +104,9 @@ const Home = ({ user, onLogout }) => {
         };
       });
 
-      // Ordenar por score decrescente
       offers.sort((a, b) => b.score - a.score);
 
-      const bestOffer = offers[0];
+      const selectedOffer = offers[0];
 
       return {
         id: index,
@@ -101,7 +116,7 @@ const Home = ({ user, onLogout }) => {
         category: prod.categoria || 'Geral',
         budgetPrice,
         budgetTotal: budgetPrice * quantity,
-        bestOffer,
+        selectedOffer,
         allOffers: offers
       };
     });
@@ -118,7 +133,6 @@ const Home = ({ user, onLogout }) => {
       complete: (parsedResults) => {
         const data = parsedResults.data;
         
-        // Validação de colunas obrigatórias
         if (data.length === 0) {
           setError('A planilha importada está vazia.');
           setLoading(false);
@@ -135,7 +149,6 @@ const Home = ({ user, onLogout }) => {
           return;
         }
 
-        // Processar os produtos e fazer o match
         setTimeout(() => {
           try {
             const matchedData = matchSuppliers(data);
@@ -146,7 +159,7 @@ const Home = ({ user, onLogout }) => {
             setError('Erro ao processar os dados da planilha. Verifique se os formatos dos valores estão corretos.');
             setLoading(false);
           }
-        }, 1500); // delay de carregamento estético premium
+        }, 1500); 
       },
       error: () => {
         setError('Erro ao analisar o arquivo CSV.');
@@ -196,30 +209,27 @@ const Home = ({ user, onLogout }) => {
     document.body.removeChild(link);
   };
 
+  // Função refatorada para gerar o CSV simplificado
   const exportResultsCSV = () => {
-    const header = ["Código Único", "Produto", "Categoria", "Qtd", "Preço Edital (Un)", "Preço Edital (Total)", "Melhor Fornecedor", "Preço Ofertado (Un)", "Preço Ofertado (Total)", "Economia Gerada (R$)", "Economia Gerada (%)", "Prazo de Entrega (Dias)", "Avaliação"];
+    const header = ["Nome", "Categoria", "Quantidade", "Preço Base (Un)", "Fornecedor Escolhido", "Preço Ofertado (Un)", "Valor Total", "Prazo de Entrega (Dias)", "Economia (%)"];
     const rows = results.map(item => [
-      item.code,
       item.name,
       item.category,
       item.quantity,
       item.budgetPrice.toFixed(2),
-      item.budgetTotal.toFixed(2),
-      item.bestOffer.supplier,
-      item.bestOffer.offerPrice.toFixed(2),
-      item.bestOffer.totalValue.toFixed(2),
-      item.bestOffer.savings.toFixed(2),
-      item.bestOffer.savingsPercent.toFixed(1),
-      item.bestOffer.deliveryDays,
-      item.bestOffer.quality
+      item.selectedOffer.supplier,
+      item.selectedOffer.offerPrice.toFixed(2),
+      item.selectedOffer.totalValue.toFixed(2),
+      item.selectedOffer.deliveryDays,
+      item.selectedOffer.savingsPercent.toFixed(0)
     ]);
 
-    const csvContent = [header, ...rows].map(e => e.join(",")).join("\n");
+    const csvContent = [header, ...rows].map(e => e.map(val => `"${val}"`).join(",")).join("\n");
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.setAttribute("href", url);
-    link.setAttribute("download", "resultado_comparativo_fornecedores.csv");
+    link.setAttribute("download", "produtos_selecionados.csv");
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -231,29 +241,25 @@ const Home = ({ user, onLogout }) => {
     setError('');
   };
 
-  // Filtragem e Ordenação dos Resultados
   const getFilteredAndSortedResults = () => {
     let filtered = results.filter(item => 
       item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       item.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
       item.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.bestOffer.supplier.toLowerCase().includes(searchTerm.toLowerCase())
+      item.selectedOffer.supplier.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
     if (sortBy === 'economy') {
-      filtered.sort((a, b) => b.bestOffer.savingsPercent - a.bestOffer.savingsPercent);
+      filtered.sort((a, b) => b.selectedOffer.savingsPercent - a.selectedOffer.savingsPercent);
     } else if (sortBy === 'price') {
-      filtered.sort((a, b) => a.bestOffer.offerPrice - b.bestOffer.offerPrice);
-    } else if (sortBy === 'quality') {
-      filtered.sort((a, b) => b.bestOffer.quality - a.bestOffer.quality);
+      filtered.sort((a, b) => a.selectedOffer.offerPrice - b.selectedOffer.offerPrice);
     } else if (sortBy === 'delivery') {
-      filtered.sort((a, b) => a.bestOffer.deliveryDays - b.bestOffer.deliveryDays);
+      filtered.sort((a, b) => a.selectedOffer.deliveryDays - b.selectedOffer.deliveryDays);
     }
 
     return filtered;
   };
 
-  // Renderização das abas internas do dashboard
   const renderTabContent = () => {
     if (activeTab !== 'import') {
       return (
@@ -266,14 +272,12 @@ const Home = ({ user, onLogout }) => {
       );
     }
 
-    // Se houver resultados processados, exibe a tabela de resultados
     if (results.length > 0) {
       const displayResults = getFilteredAndSortedResults();
       const totalBudget = results.reduce((acc, curr) => acc + curr.budgetTotal, 0);
-      const totalOffer = results.reduce((acc, curr) => acc + curr.bestOffer.totalValue, 0);
+      const totalOffer = results.reduce((acc, curr) => acc + curr.selectedOffer.totalValue, 0);
       const totalSavings = totalBudget - totalOffer;
-      const avgQuality = (results.reduce((acc, curr) => acc + curr.bestOffer.quality, 0) / results.length).toFixed(1);
-      const avgDelivery = (results.reduce((acc, curr) => acc + curr.bestOffer.deliveryDays, 0) / results.length).toFixed(0);
+      const avgDelivery = (results.reduce((acc, curr) => acc + curr.selectedOffer.deliveryDays, 0) / results.length).toFixed(0);
 
       return (
         <div className="results-view animate-fade-in">
@@ -290,7 +294,6 @@ const Home = ({ user, onLogout }) => {
             </button>
           </div>
 
-          {/* Cards de Métricas Gerais */}
           <div className="metrics-grid">
             <div className="metric-card shadow-sm">
               <span className="metric-title">Economia Estimada</span>
@@ -301,13 +304,7 @@ const Home = ({ user, onLogout }) => {
                 {((totalSavings / totalBudget) * 100).toFixed(1)}% de redução de custo
               </span>
             </div>
-            <div className="metric-card shadow-sm">
-              <span className="metric-title">Qualidade Média</span>
-              <div className="metric-val text-primary">
-                {avgQuality} <span className="metric-unit">/ 5.0</span>
-              </div>
-              <span className="metric-desc">Avaliação média dos filiados</span>
-            </div>
+
             <div className="metric-card shadow-sm">
               <span className="metric-title">Prazo Médio de Entrega</span>
               <div className="metric-val text-warning">
@@ -317,7 +314,6 @@ const Home = ({ user, onLogout }) => {
             </div>
           </div>
 
-          {/* Filtros e Barra de Pesquisa */}
           <div className="table-controls shadow-sm">
             <div className="search-bar">
               <FaSearch className="search-bar-icon" />
@@ -333,64 +329,123 @@ const Home = ({ user, onLogout }) => {
               <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="sort-select">
                 <option value="economy">Maior Economia (%)</option>
                 <option value="price">Menor Preço Ofertado</option>
-                <option value="quality">Maior Qualidade</option>
                 <option value="delivery">Menor Prazo de Entrega</option>
               </select>
             </div>
           </div>
 
-          {/* Tabela de Produtos Comparados */}
           <div className="table-container shadow-sm">
             <table className="results-table">
               <thead>
                 <tr>
+                  <th style={{ width: '40px' }}></th>
                   <th>Código Único</th>
                   <th>Produto</th>
                   <th>Categoria</th>
                   <th>Qtd</th>
                   <th>Preço Base (Un)</th>
-                  <th>Melhor Oferta</th>
-                  <th>Fornecedor Recomendado</th>
-                  <th>Qualidade</th>
+                  <th>Preço Selecionado</th>
+                  <th>Fornecedor Escolhido</th>
                   <th>Prazo</th>
                   <th>Economia</th>
                 </tr>
               </thead>
               <tbody>
                 {displayResults.length > 0 ? (
-                  displayResults.map(item => (
-                    <tr key={item.id}>
-                      <td className="font-mono text-muted text-xs">{item.code}</td>
-                      <td className="font-semibold">{item.name}</td>
-                      <td><span className="badge-category">{item.category}</span></td>
-                      <td className="text-center">{item.quantity}</td>
-                      <td className="text-right">R$ {item.budgetPrice.toFixed(2)}</td>
-                      <td className="text-right font-bold text-primary">R$ {item.bestOffer.offerPrice.toFixed(2)}</td>
-                      <td>
-                        <div className="supplier-cell">
-                          <FaBuilding className="supplier-icon" />
-                          <span className="supplier-name" title={item.bestOffer.supplier}>{item.bestOffer.supplier}</span>
-                        </div>
-                      </td>
-                      <td>
-                        <div className="quality-cell">
-                          <FaStar className="star-icon" />
-                          <span>{item.bestOffer.quality.toFixed(1)}</span>
-                        </div>
-                      </td>
-                      <td>
-                        <div className="delivery-cell">
-                          <FaClock className="clock-icon" />
-                          <span>{item.bestOffer.deliveryDays}d</span>
-                        </div>
-                      </td>
-                      <td>
-                        <span className="badge-economy">
-                          -{item.bestOffer.savingsPercent.toFixed(0)}%
-                        </span>
-                      </td>
-                    </tr>
-                  ))
+                  displayResults.map(item => {
+                    const isExpanded = expandedRows[item.id];
+                    return (
+                      <Fragment key={item.id}>
+                        <tr className={isExpanded ? 'row-expanded' : ''}>
+                          <td>
+                            <button 
+                              className="expand-btn-toggle" 
+                              onClick={() => toggleRow(item.id)}
+                              title={isExpanded ? "Ocultar ofertas" : "Ver todas as ofertas"}
+                            >
+                              {isExpanded ? <FaChevronUp /> : <FaChevronDown />}
+                            </button>
+                          </td>
+                          <td className="font-mono text-muted text-xs">{item.code}</td>
+                          <td className="font-semibold">{item.name}</td>
+                          <td><span className="badge-category">{item.category}</span></td>
+                          <td className="text-center">{item.quantity}</td>
+                          <td className="text-right">R$ {item.budgetPrice.toFixed(2)}</td>
+                          <td className="text-right font-bold text-primary">R$ {item.selectedOffer.offerPrice.toFixed(2)}</td>
+                          <td>
+                            <div className="supplier-cell">
+                              <FaBuilding className="supplier-icon" />
+                              <span className="supplier-name" title={item.selectedOffer.supplier}>{item.selectedOffer.supplier}</span>
+                            </div>
+                          </td>
+                          <td>
+                            <div className="delivery-cell">
+                              <FaClock className="clock-icon" />
+                              <span>{item.selectedOffer.deliveryDays}d</span>
+                            </div>
+                          </td>
+                          <td>
+                            <span className="badge-economy">
+                              -{item.selectedOffer.savingsPercent.toFixed(0)}%
+                            </span>
+                          </td>
+                        </tr>
+                        {isExpanded && (
+                          <tr className="offers-subrow">
+                            <td colSpan="10">
+                              <div className="offers-details-container">
+                                <h4>Ofertas Disponíveis para este Produto:</h4>
+                                <table className="sub-table">
+                                  <thead>
+                                    <tr>
+                                      <th>Fornecedor</th>
+                                      <th>Preço Unitário</th>
+                                      <th>Valor Total</th>
+                                      <th>Prazo</th>
+                                      <th>Economia</th>
+                                      <th>Ação</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {item.allOffers.map((offer, oIndex) => {
+                                      const isSelected = item.selectedOffer.supplier === offer.supplier;
+                                      return (
+                                        <tr key={oIndex} className={isSelected ? 'subrow-selected' : ''}>
+                                          <td>
+                                            <div className="supplier-cell">
+                                              <FaBuilding className="supplier-icon" />
+                                              <span>{offer.supplier}</span>
+                                            </div>
+                                          </td>
+                                          <td>R$ {offer.offerPrice.toFixed(2)}</td>
+                                          <td className="font-semibold">R$ {offer.totalValue.toFixed(2)}</td>
+                                          <td>{offer.deliveryDays} dias</td>
+                                          <td>
+                                            <span className="badge-economy">
+                                              -{offer.savingsPercent.toFixed(0)}%
+                                            </span>
+                                          </td>
+                                          <td>
+                                            <button 
+                                              className={`select-offer-btn ${isSelected ? 'selected' : ''}`}
+                                              onClick={() => handleSelectOffer(item.id, oIndex)}
+                                              disabled={isSelected}
+                                            >
+                                              {isSelected ? 'Selecionado' : 'Selecionar'}
+                                            </button>
+                                          </td>
+                                        </tr>
+                                      );
+                                    })}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })
                 ) : (
                   <tr>
                     <td colSpan="10" className="no-results-td">Nenhum produto atende aos critérios de pesquisa.</td>
@@ -403,11 +458,9 @@ const Home = ({ user, onLogout }) => {
       );
     }
 
-    // Tela de Upload Inicial (conforme a imagem)
     return (
       <div className="price-survey-container animate-fade-in-up">
         <div className="main-survey-layout">
-          {/* Box de Upload */}
           <div 
             className={`upload-card ${isDragging ? 'dragging' : ''}`}
             onDragOver={handleDragOver}
@@ -443,7 +496,6 @@ const Home = ({ user, onLogout }) => {
             </button>
           </div>
 
-          {/* Card "Como funciona" */}
           <div className="how-it-works-card">
             <h3>Como funciona</h3>
             <ol className="steps-list">
