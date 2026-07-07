@@ -1,36 +1,37 @@
-const Login = ({ onNavigate, onLogin, users = [] }) => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+// src/lib/auth.jsx
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
+export const getLoginResult = ({ users, email, password }) => {
+  if (!email || !password) {
+    return { success: false, message: 'Preencha todos os campos.' };
+  }
 
-    if (!email || !password) {
-      setError('Preencha todos os campos.');
-      return;
-    }
-
-    const foundUser = users.find(
-      (user) => user.email.toLowerCase() === email.toLowerCase()
-    );
-
-    if (!foundUser) {
-      setError('Este e-mail não está cadastrado.');
-      return;
-    }
-
-    if (foundUser.password !== password) {
-      setError('Senha incorreta.');
-      return;
-    }
-
-    onLogin(foundUser.email, password);
-  };
-
-  return (
-    <form onSubmit={handleSubmit}>
-      {/* campos do formulário */}
-    </form>
+  const foundUser = users.find(
+    (user) => user.email.toLowerCase() === email.toLowerCase()
   );
+
+  if (!foundUser) {
+    return { success: false, message: 'Este e-mail não está cadastrado.' };
+  }
+
+  if (foundUser.password !== password) {
+    return { success: false, message: 'Senha incorreta.' };
+  }
+
+  return { success: true, user: foundUser };
+};
+
+export const getForgotPasswordResult = ({ users, email }) => {
+  if (!email) {
+    return { success: false, message: 'Por favor, preencha o campo de e-mail.' };
+  }
+
+  const foundUser = users.find(
+    (user) => user.email.toLowerCase() === email.toLowerCase()
+  );
+
+  if (!foundUser) {
+    return { success: false, message: 'Este e-mail não está cadastrado.' };
+  }
+
+  return { success: true, message: 'Um link de recuperação foi enviado para seu e-mail institucional.' };
 };
