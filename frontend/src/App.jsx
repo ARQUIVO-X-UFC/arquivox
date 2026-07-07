@@ -11,15 +11,10 @@ function App() {
   // Simulated database of registered users
   const [users, setUsers] = useState([
     {
-      name: 'Fox Mulder',
-      email: 'mulder@arquivo.x',
-      password: 'password123'
+      name: 'Usuário de teste',
+      email: 'teste@teste.x',
+      password: 'teste123'
     },
-    {
-      name: 'Dana Scully',
-      email: 'scully@arquivo.x',
-      password: 'password123'
-    }
   ]);
 
   const handleLogin = (email, password) => {
@@ -72,7 +67,8 @@ function App() {
         return (
           <Login 
             onNavigate={handleNavigation} 
-            onLogin={handleLogin} 
+            onLogin={handleLogin}
+            users={users}
           />
         );
       case 'register':
@@ -93,7 +89,8 @@ function App() {
         return (
           <Login 
             onNavigate={handleNavigation} 
-            onLogin={handleLogin} 
+            onLogin={handleLogin}
+            users={users}
           />
         );
     }

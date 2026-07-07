@@ -1,0 +1,121 @@
+.auth-layout {
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+  background-color: var(--bg-light);
+}
+
+/* Painel Esquerdo - Azul Institucional */
+.auth-left {
+  flex: 1;
+  max-width: 50%;
+  background-color: var(--bg-dark);
+  color: var(--text-light);
+  display: flex;
+  flex-direction: column;
+  padding: 3rem 4rem;
+  position: relative;
+  /* Padrão de pontilhados sutis inspirado na foto */
+  background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.auth-left-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+}
+
+.auth-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo-icon {
+  width: 48px;
+  height: 48px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 8px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-weight: bold;
+  font-size: 20px;
+  font-family: var(--font-serif);
+}
+
+.logo-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.logo-text span {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.logo-text .logo-subtext {
+  font-size: 11px;
+  font-weight: 400;
+  opacity: 0.8;
+  letter-spacing: 1px;
+}
+
+.auth-text {
+  margin-top: auto;
+  margin-bottom: auto;
+  max-width: 480px;
+}
+
+.auth-text h1 {
+  font-size: 2.5rem;
+  line-height: 1.2;
+  margin-bottom: 1.5rem;
+  font-weight: 700;
+}
+
+.auth-text p {
+  font-size: 1.1rem;
+  line-height: 1.6;
+  opacity: 0.85;
+}
+
+.auth-footer {
+  font-size: 0.85rem;
+  opacity: 0.6;
+}
+
+/* Painel Direito - Branco (Formulário) */
+.auth-right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 3rem;
+  background-color: var(--bg-light);
+}
+
+/* Responsividade */
+@media (max-width: 992px) {
+  .auth-layout {
+    flex-direction: column;
+  }
+  
+  .auth-left {
+    max-width: 100%;
+    padding: 2rem;
+    min-height: 30vh;
+  }
+  
+  .auth-text {
+    margin: 2rem 0;
+  }
+  
+  .auth-right {
+    padding: 2rem 1rem;
+  }
+}

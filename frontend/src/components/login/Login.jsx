@@ -1,130 +1,129 @@
-import { FaUser, FaLock, FaEye, FaEyeSlash } from 'react-icons/fa';
 import { useState } from 'react';
+import AuthLayout from '../layout/AuthLayout';
+import { getLoginResult, getForgotPasswordResult } from '../../lib/auth';
 import './Login.css';
 
-const Login = ({ onNavigate, onLogin }) => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+const DEMO_EMAIL = 'teste@teste.x';
+const DEMO_PASSWORD = 'teste123';
+
+const Login = ({ onNavigate, onLogin, users = [] }) => {
+  const [email, setEmail] = useState(DEMO_EMAIL);
+  const [password, setPassword] = useState(DEMO_PASSWORD);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
 
   const handleSubmit = (event) => {
     event.preventDefault();
     setError('');
+    setSuccessMessage('');
 
-    if (!email || !password) {
-      setError('Por favor, preencha todos os campos.');
-      return;
-    }
+    const result = getLoginResult({ users, email, password });
 
-    // Basic email format check
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      setError('Por favor, insira um e-mail válido.');
+    if (!result.success) {
+      setError(result.message);
       return;
     }
 
     setLoading(true);
 
-    // Simulate api request
     setTimeout(() => {
       setLoading(false);
-      onLogin(email, password);
+      onLogin(result.user.email, password);
     }, 1200);
   };
 
-  const togglePasswordVisibility = () => {
-    setShowPassword(prev => !prev);
+  const handleForgotPassword = (event) => {
+    event.preventDefault();
+    setError('');
+    setSuccessMessage('');
+
+    const result = getForgotPasswordResult({ users, email });
+
+    if (!result.success) {
+      setError(result.message);
+      return;
+    }
+
+    setSuccessMessage(result.message);
   };
 
   return (
-    <div className="login-card animate-fade-in-up">
-      <div className="login-header">
-        <div className="logo-glow"></div>
-        <h2 className="brand-title">ARQUIVO <span className="highlight">X</span></h2>
-        <p className="brand-subtitle">Acesse a central de inteligência</p>
-      </div>
+    <AuthLayout
+      leftTitle="Plataforma institucional de análise de licitações."
+      leftSubtitle="Centralize editais, automatize o levantamento de preços e entregue resultados consolidados em tempo recorde."
+    >
+      <div className="auth-form-container animate-fade-in-up">
+        
+        <div className="form-header">
+          <button 
+            className="back-btn" 
+            onClick={(e) => { e.preventDefault(); onNavigate('register'); }}
+            type="button"
+          >
+            &larr; Voltar
+          </button>
+          <h2 className="form-title">Acessar plataforma</h2>
+          <p className="form-subtitle">Entre com seu e-mail institucional.</p>
+        </div>
 
-      <form onSubmit={handleSubmit} className="login-form">
-        {error && <div className="error-message animate-fade-in">{error}</div>}
+        <form onSubmit={handleSubmit} className="auth-form">
+          {error && <div className="error-message animate-fade-in">{error}</div>}
+          {successMessage && <div className="success-message animate-fade-in">{successMessage}</div>}
 
-        <div className="input-group">
-          <label className="input-label">E-mail</label>
-          <div className="input-wrapper">
+          <div className="input-group">
+            <label className="input-label">E-mail</label>
             <input
               type="email"
-              placeholder="seu-email@dominio.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className={error && !email ? 'input-error' : ''}
               disabled={loading}
               required
             />
-            <FaUser className="input-icon" />
           </div>
-        </div>
 
-        <div className="input-group">
-          <label className="input-label">Senha</label>
-          <div className="input-wrapper">
+          <div className="input-group">
+            <label className="input-label">Senha</label>
             <input
-              type={showPassword ? "text" : "password"}
-              placeholder="Sua senha secreta"
+              type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className={error && !password ? 'input-error' : ''}
               disabled={loading}
               required
             />
-            <div className="password-toggle" onClick={togglePasswordVisibility}>
-              {showPassword ? <FaEye /> : <FaEyeSlash />}
-            </div>
-            <FaLock className="input-icon" />
           </div>
+
+          <button type="submit" className={`submit-btn ${loading ? 'btn-loading' : ''}`} disabled={loading}>
+            {loading ? (
+              <span className="spinner"></span>
+            ) : (
+              'Entrar'
+            )}
+          </button>
+
+          <button type="button" className="forgot-password-link" onClick={handleForgotPassword}>
+            Esqueci minha senha
+          </button>
+        </form>
+
+        <div className="form-footer">
+          <p>
+            Ainda não tem acesso?{' '}
+            <a
+              href="#register"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('register');
+              }}
+            >
+              Criar conta
+            </a>
+          </p>
         </div>
-
-        <div className="form-actions">
-          <label className="remember-me">
-            <input type="checkbox" disabled={loading} />
-            <span>Lembrar de mim</span>
-          </label>
-          <a
-            href="#forgot"
-            className="forgot-link"
-            onClick={(e) => {
-              e.preventDefault();
-              alert("Instruções de recuperação enviadas para o e-mail cadastrado.");
-            }}
-          >
-            Esqueceu a senha?
-          </a>
-        </div>
-
-        <button type="submit" className={`submit-btn ${loading ? 'btn-loading' : ''}`} disabled={loading}>
-          {loading ? (
-            <span className="spinner"></span>
-          ) : (
-            'Entrar no Painel'
-          )}
-        </button>
-      </form>
-
-      <div className="login-footer">
-        <p>
-          Não tem credenciais?{' '}
-          <a
-            href="#register"
-            onClick={(e) => {
-              e.preventDefault();
-              onNavigate('register');
-            }}
-          >
-            Registrar Conta
-          </a>
-        </p>
       </div>
-    </div>
+    </AuthLayout>
   );
 };
 

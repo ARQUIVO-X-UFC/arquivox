@@ -1,102 +1,67 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Merriweather:wght@400;700;900&display=swap');
 
 :root {
-  --primary-color: #863bff;
-  --primary-glow: rgba(134, 59, 255, 0.4);
-  --secondary-color: #47bfff;
-  --secondary-glow: rgba(71, 191, 255, 0.3);
-  --bg-dark: #060913;
-  --card-bg: rgba(255, 255, 255, 0.06);
-  --card-bg-hover: rgba(255, 255, 255, 0.1);
-  --card-border: rgba(255, 255, 255, 0.08);
-  --card-border-hover: rgba(134, 59, 255, 0.3);
-  --text-primary: #ffffff;
-  --text-secondary: #a0aec0;
-  --text-muted: #718096;
+  /* Cores Governamentais / Institucionais */
+  --primary-blue: #003366; /* Azul escuro principal */
+  --primary-blue-hover: #002244;
+  --bg-light: #f8f9fa; /* Fundo claro para a área do formulário */
+  --bg-dark: #003366; /* Fundo do painel esquerdo */
+  
+  /* Cores de Texto */
+  --text-dark: #1a202c; /* Texto principal no painel claro */
+  --text-light: #ffffff; /* Texto principal no painel escuro */
+  --text-muted: #718096; /* Texto secundário / placeholders */
+  
+  /* Utilitários */
   --success: #48bb78;
   --error: #f56565;
-  --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  --font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  --border-color: #e2e8f0;
+  --input-bg: #ffffff;
+  
+  --transition-smooth: all 0.2s ease-in-out;
+  
+  /* Fontes */
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Merriweather', Georgia, serif;
 }
 
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: var(--font-family);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 body {
-  background-color: var(--bg-dark);
-  color: var(--text-primary);
+  background-color: var(--bg-light);
+  color: var(--text-dark);
   min-height: 100vh;
   overflow-x: hidden;
 }
 
-/* Scrollbar Customization */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+/* Tipografia */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-serif);
+  color: inherit;
 }
 
-::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.02);
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(134, 59, 255, 0.2);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(134, 59, 255, 0.4);
-}
-
-/* Animations */
+/* Animações simples (mantendo fade in) */
 @keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
-}
-
-@keyframes pulseGlow {
-  0%, 100% {
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37), 0 0 20px 0 var(--primary-glow);
-  }
-  50% {
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37), 0 0 30px 5px var(--secondary-glow);
-  }
+  from { opacity: 0; transform: translateY(15px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: fadeIn 0.4s ease-out forwards;
 }
 
 .animate-fade-in-up {
-  animation: fadeInUp 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: fadeInUp 0.4s ease-out forwards;
 }
