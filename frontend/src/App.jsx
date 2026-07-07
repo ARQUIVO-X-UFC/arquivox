@@ -72,7 +72,8 @@ function App() {
         return (
           <Login 
             onNavigate={handleNavigation} 
-            onLogin={handleLogin} 
+            onLogin={handleLogin}
+            users={users}
           />
         );
       case 'register':
@@ -93,7 +94,8 @@ function App() {
         return (
           <Login 
             onNavigate={handleNavigation} 
-            onLogin={handleLogin} 
+            onLogin={handleLogin}
+            users={users}
           />
         );
     }

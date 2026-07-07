@@ -1,36 +1,48 @@
 import { useState } from 'react';
 import AuthLayout from '../layout/AuthLayout';
+import { getLoginResult, getForgotPasswordResult } from '../../lib/auth';
 import './Login.css';
 
-const Login = ({ onNavigate, onLogin }) => {
+const Login = ({ onNavigate, onLogin, users = [] }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
 
   const handleSubmit = (event) => {
     event.preventDefault();
     setError('');
+    setSuccessMessage('');
 
-    if (!email || !password) {
-      setError('Por favor, preencha todos os campos.');
-      return;
-    }
+    const result = getLoginResult({ users, email, password });
 
-    // Basic email format check
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      setError('Por favor, insira um e-mail válido.');
+    if (!result.success) {
+      setError(result.message);
       return;
     }
 
     setLoading(true);
 
-    // Simulate api request
     setTimeout(() => {
       setLoading(false);
-      onLogin(email, password);
+      onLogin(result.user.email, password);
     }, 1200);
+  };
+
+  const handleForgotPassword = (event) => {
+    event.preventDefault();
+    setError('');
+    setSuccessMessage('');
+
+    const result = getForgotPasswordResult({ users, email });
+
+    if (!result.success) {
+      setError(result.message);
+      return;
+    }
+
+    setSuccessMessage(result.message);
   };
 
   return (
@@ -54,6 +66,7 @@ const Login = ({ onNavigate, onLogin }) => {
 
         <form onSubmit={handleSubmit} className="auth-form">
           {error && <div className="error-message animate-fade-in">{error}</div>}
+          {successMessage && <div className="success-message animate-fade-in">{successMessage}</div>}
 
           <div className="input-group">
             <label className="input-label">E-mail</label>
@@ -85,6 +98,10 @@ const Login = ({ onNavigate, onLogin }) => {
             ) : (
               'Entrar'
             )}
+          </button>
+
+          <button type="button" className="forgot-password-link" onClick={handleForgotPassword}>
+            Esqueci minha senha
           </button>
         </form>
 

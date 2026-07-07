@@ -1,226 +1,494 @@
-import { useState, useEffect } from 'react';
-import {
-  FaSignOutAlt,
-  FaTerminal,
-  FaShieldAlt,
-  FaFolderOpen,
-  FaDatabase,
-  FaServer,
-  FaSignal,
-  FaPlus,
-  FaTrashAlt,
-  FaSearch
+import { useState, useRef } from 'react';
+import Papa from 'papaparse';
+import DashboardLayout from '../dashboard/DashboardLayout';
+import { 
+  FaUpload, 
+  FaDownload, 
+  FaArrowLeft, 
+  FaStar, 
+  FaTruck, 
+  FaDollarSign, 
+  FaCheck, 
+  FaExclamationTriangle,
+  FaFileExport,
+  FaSearch,
+  FaBuilding,
+  FaClock,
+  FaSlidersH
 } from 'react-icons/fa';
 import './Home.css';
 
+// Mock Banco de dados de fornecedores filiados ao governo
+const MOCK_SUPPLIERS = [
+  { id: 1, name: "Distribuidora Federal de Alimentos S.A.", categories: ["alimentos", "perecíveis", "bebidas"], quality: 4.8, priceFactor: 0.85, deliveryDays: 5 },
+  { id: 2, name: "Brasil Logística & Suprimentos Ltda", categories: ["papelaria", "escritório", "limpeza"], quality: 4.3, priceFactor: 0.90, deliveryDays: 3 },
+  { id: 3, name: "Tecnologia Pública Nacional", categories: ["tecnologia", "informática", "eletrônicos"], quality: 4.9, priceFactor: 0.95, deliveryDays: 4 },
+  { id: 4, name: "Suprimentos do Sul Eireli", categories: ["papelaria", "limpeza", "escritório"], quality: 3.9, priceFactor: 0.80, deliveryDays: 10 },
+  { id: 5, name: "Inovação Tech Distribuidora", categories: ["tecnologia", "informática", "comunicação"], quality: 4.7, priceFactor: 0.92, deliveryDays: 6 },
+  { id: 6, name: "Aliança Alimentícia do Nordeste", categories: ["alimentos", "perecíveis"], quality: 4.5, priceFactor: 0.82, deliveryDays: 7 },
+  { id: 7, name: "Móveis Office Federal", categories: ["móveis", "escritório", "mobiliário"], quality: 4.6, priceFactor: 0.93, deliveryDays: 12 },
+  { id: 8, name: "Ferramentas & Construção Forte", categories: ["construção", "ferramentas", "manutenção"], quality: 4.0, priceFactor: 0.88, deliveryDays: 8 },
+  { id: 9, name: "Saúde & Vida Prod. Médicos", categories: ["saúde", "médico", "hospitalar"], quality: 4.9, priceFactor: 0.87, deliveryDays: 2 },
+  { id: 10, name: "Fardamentos Brasil Ltda", categories: ["vestuário", "fardamento", "têxtil"], quality: 4.2, priceFactor: 0.89, deliveryDays: 9 }
+];
+
 const Home = ({ user, onLogout }) => {
-  const [logs, setLogs] = useState([
-    { id: 1, type: 'info', category: 'SYSTEM', message: 'Sistema de arquivos criptografados carregado com sucesso.', time: '14:02:22' },
-    { id: 2, type: 'warning', category: 'SECURITY', message: 'Tentativa de login bloqueada na porta 8080.', time: '14:05:10' },
-    { id: 3, type: 'success', category: 'ACCESS', message: 'Acesso autorizado para o Agente ' + (user?.name || 'Administrador') + '.', time: '14:09:43' },
-    { id: 4, type: 'info', category: 'NETWORK', message: 'Conexão VPN estabelecida com o servidor central.', time: '14:10:00' }
-  ]);
+  const [activeTab, setActiveTab] = useState('import');
+  const [isDragging, setIsDragging] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [csvData, setCsvData] = useState([]);
+  const [results, setResults] = useState([]);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [sortBy, setSortBy] = useState('economy'); // economy, price, quality, delivery
+  const fileInputRef = useRef(null);
 
-  const [newLogCategory, setNewLogCategory] = useState('SYSTEM');
-  const [newLogMsg, setNewLogMsg] = useState('');
-  const [searchFilter, setSearchFilter] = useState('');
-  const [systemLoad, setSystemLoad] = useState(42);
-  const [activeUsers, setActiveUsers] = useState(1);
+  // Algoritmo de matching baseado em qualidade, valor e prazo
+  const matchSuppliers = (products) => {
+    return products.map((prod, index) => {
+      const prodCategory = (prod.categoria || 'geral').toLowerCase().trim();
+      const budgetPrice = parseFloat(prod.preco || 0);
+      const quantity = parseInt(prod.quantidade || 1);
 
-  // Simulate dynamic dashboard changes
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setSystemLoad(prev => {
-        const delta = Math.floor(Math.random() * 9) - 4; // -4 to +4
-        const next = prev + delta;
-        return Math.min(Math.max(next, 20), 85);
+      // Gerar código único governamental estruturado
+      const categoryPrefix = prodCategory.substring(0, 3).toUpperCase();
+      const uniqueCode = `BR-GOV-${categoryPrefix}-${10000 + index}`;
+
+      // Encontrar fornecedores que atendem a categoria
+      let candidates = MOCK_SUPPLIERS.filter(sup => 
+        sup.categories.some(cat => prodCategory.includes(cat) || cat.includes(prodCategory))
+      );
+
+      // Se não houver candidato específico, usa todos os fornecedores
+      if (candidates.length === 0) {
+        candidates = MOCK_SUPPLIERS;
+      }
+
+      // Mapear ofertas para cada candidato
+      const offers = candidates.map(sup => {
+        const offerPrice = budgetPrice * sup.priceFactor;
+        const totalValue = offerPrice * quantity;
+        const budgetTotal = budgetPrice * quantity;
+        const savings = budgetTotal - totalValue;
+        const savingsPercent = ((budgetPrice - offerPrice) / budgetPrice) * 100;
+
+        // Fórmula heurística de pontuação: prioriza qualidade alta, menor fator de preço (desconto) e menor prazo
+        // Score = (Qualidade * 15) + ((1 - FatorPreço) * 100) - (Prazo * 1.5)
+        const score = (sup.quality * 15) + ((1 - sup.priceFactor) * 100) - (sup.deliveryDays * 1.5);
+
+        return {
+          supplier: sup.name,
+          quality: sup.quality,
+          deliveryDays: sup.deliveryDays,
+          offerPrice,
+          totalValue,
+          savings,
+          savingsPercent,
+          score
+        };
       });
-      setActiveUsers(Math.floor(Math.random() * 4) + 1);
-    }, 4000);
 
-    return () => clearInterval(interval);
-  }, []);
+      // Ordenar por score decrescente
+      offers.sort((a, b) => b.score - a.score);
 
-  const handleAddLog = (e) => {
+      const bestOffer = offers[0];
+
+      return {
+        id: index,
+        code: uniqueCode,
+        name: prod.produto || 'Produto sem nome',
+        quantity,
+        category: prod.categoria || 'Geral',
+        budgetPrice,
+        budgetTotal: budgetPrice * quantity,
+        bestOffer,
+        allOffers: offers
+      };
+    });
+  };
+
+  const processCSV = (file) => {
+    if (!file) return;
+    setLoading(true);
+    setError('');
+
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: (parsedResults) => {
+        const data = parsedResults.data;
+        
+        // Validação de colunas obrigatórias
+        if (data.length === 0) {
+          setError('A planilha importada está vazia.');
+          setLoading(false);
+          return;
+        }
+
+        const firstRow = data[0];
+        const requiredCols = ['produto', 'quantidade', 'categoria', 'preco'];
+        const missingCols = requiredCols.filter(col => !(col in firstRow));
+
+        if (missingCols.length > 0) {
+          setError(`Colunas obrigatórias ausentes: ${missingCols.join(', ')}.`);
+          setLoading(false);
+          return;
+        }
+
+        // Processar os produtos e fazer o match
+        setTimeout(() => {
+          try {
+            const matchedData = matchSuppliers(data);
+            setCsvData(data);
+            setResults(matchedData);
+            setLoading(false);
+          } catch (err) {
+            setError('Erro ao processar os dados da planilha. Verifique se os formatos dos valores estão corretos.');
+            setLoading(false);
+          }
+        }, 1500); // delay de carregamento estético premium
+      },
+      error: () => {
+        setError('Erro ao analisar o arquivo CSV.');
+        setLoading(false);
+      }
+    });
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (file) processCSV(file);
+  };
+
+  const handleDragOver = (e) => {
     e.preventDefault();
-    if (!newLogMsg.trim()) return;
-
-    const now = new Date();
-    const timeStr = now.toTimeString().split(' ')[0];
-
-    const newLog = {
-      id: Date.now(),
-      type: newLogCategory === 'SECURITY' ? 'warning' : newLogCategory === 'ACCESS' ? 'success' : 'info',
-      category: newLogCategory,
-      message: newLogMsg,
-      time: timeStr
-    };
-
-    setLogs(prev => [newLog, ...prev]);
-    setNewLogMsg('');
+    setIsDragging(true);
   };
 
-  const handleDeleteLog = (id) => {
-    setLogs(prev => prev.filter(log => log.id !== id));
+  const handleDragLeave = () => {
+    setIsDragging(false);
   };
 
-  const filteredLogs = logs.filter(log =>
-    log.message.toLowerCase().includes(searchFilter.toLowerCase()) ||
-    log.category.toLowerCase().includes(searchFilter.toLowerCase())
-  );
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files[0];
+    if (file && file.name.endsWith('.csv')) {
+      processCSV(file);
+    } else {
+      setError('Formato inválido. Por favor, envie apenas arquivos CSV.');
+    }
+  };
+
+  const triggerFileSelect = () => {
+    fileInputRef.current.click();
+  };
+
+  const downloadTemplate = () => {
+    const csvContent = "produto,quantidade,categoria,preco\nNotebook Core i5,5,tecnologia,4500.00\nCadeira de Escritório Ergonômica,10,móveis,1200.00\nPapel A4 Resma,50,papelaria,32.00\nDetergente Líquido 5L,12,limpeza,28.50\n";
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", "modelo_planilha_edital.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const exportResultsCSV = () => {
+    const header = ["Código Único", "Produto", "Categoria", "Qtd", "Preço Edital (Un)", "Preço Edital (Total)", "Melhor Fornecedor", "Preço Ofertado (Un)", "Preço Ofertado (Total)", "Economia Gerada (R$)", "Economia Gerada (%)", "Prazo de Entrega (Dias)", "Avaliação"];
+    const rows = results.map(item => [
+      item.code,
+      item.name,
+      item.category,
+      item.quantity,
+      item.budgetPrice.toFixed(2),
+      item.budgetTotal.toFixed(2),
+      item.bestOffer.supplier,
+      item.bestOffer.offerPrice.toFixed(2),
+      item.bestOffer.totalValue.toFixed(2),
+      item.bestOffer.savings.toFixed(2),
+      item.bestOffer.savingsPercent.toFixed(1),
+      item.bestOffer.deliveryDays,
+      item.bestOffer.quality
+    ]);
+
+    const csvContent = [header, ...rows].map(e => e.join(",")).join("\n");
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", "resultado_comparativo_fornecedores.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const resetUpload = () => {
+    setResults([]);
+    setCsvData([]);
+    setError('');
+  };
+
+  // Filtragem e Ordenação dos Resultados
+  const getFilteredAndSortedResults = () => {
+    let filtered = results.filter(item => 
+      item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.bestOffer.supplier.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    if (sortBy === 'economy') {
+      filtered.sort((a, b) => b.bestOffer.savingsPercent - a.bestOffer.savingsPercent);
+    } else if (sortBy === 'price') {
+      filtered.sort((a, b) => a.bestOffer.offerPrice - b.bestOffer.offerPrice);
+    } else if (sortBy === 'quality') {
+      filtered.sort((a, b) => b.bestOffer.quality - a.bestOffer.quality);
+    } else if (sortBy === 'delivery') {
+      filtered.sort((a, b) => a.bestOffer.deliveryDays - b.bestOffer.deliveryDays);
+    }
+
+    return filtered;
+  };
+
+  // Renderização das abas internas do dashboard
+  const renderTabContent = () => {
+    if (activeTab !== 'import') {
+      return (
+        <div className="tab-placeholder animate-fade-in">
+          <div className="placeholder-card">
+            <h3>Módulo em Desenvolvimento</h3>
+            <p>Este recurso ({activeTab === 'analytics' ? 'Análises' : activeTab === 'suppliers' ? 'Fornecedores' : activeTab === 'reports' ? 'Relatórios' : 'Configurações'}) estará disponível na próxima versão do sistema.</p>
+          </div>
+        </div>
+      );
+    }
+
+    // Se houver resultados processados, exibe a tabela de resultados
+    if (results.length > 0) {
+      const displayResults = getFilteredAndSortedResults();
+      const totalBudget = results.reduce((acc, curr) => acc + curr.budgetTotal, 0);
+      const totalOffer = results.reduce((acc, curr) => acc + curr.bestOffer.totalValue, 0);
+      const totalSavings = totalBudget - totalOffer;
+      const avgQuality = (results.reduce((acc, curr) => acc + curr.bestOffer.quality, 0) / results.length).toFixed(1);
+      const avgDelivery = (results.reduce((acc, curr) => acc + curr.bestOffer.deliveryDays, 0) / results.length).toFixed(0);
+
+      return (
+        <div className="results-view animate-fade-in">
+          <div className="results-header">
+            <button className="back-to-upload-btn" onClick={resetUpload}>
+              <FaArrowLeft /> Novo Levantamento
+            </button>
+            <div className="results-title-group">
+              <h2>Resultado do Levantamento</h2>
+              <p>Comparamos as ofertas de fornecedores governamentais qualificados para a sua planilha.</p>
+            </div>
+            <button className="export-btn" onClick={exportResultsCSV}>
+              <FaFileExport /> Exportar Relatório CSV
+            </button>
+          </div>
+
+          {/* Cards de Métricas Gerais */}
+          <div className="metrics-grid">
+            <div className="metric-card shadow-sm">
+              <span className="metric-title">Economia Estimada</span>
+              <div className="metric-val text-success">
+                R$ {totalSavings.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </div>
+              <span className="metric-desc">
+                {((totalSavings / totalBudget) * 100).toFixed(1)}% de redução de custo
+              </span>
+            </div>
+            <div className="metric-card shadow-sm">
+              <span className="metric-title">Qualidade Média</span>
+              <div className="metric-val text-primary">
+                {avgQuality} <span className="metric-unit">/ 5.0</span>
+              </div>
+              <span className="metric-desc">Avaliação média dos filiados</span>
+            </div>
+            <div className="metric-card shadow-sm">
+              <span className="metric-title">Prazo Médio de Entrega</span>
+              <div className="metric-val text-warning">
+                {avgDelivery} <span className="metric-unit">dias</span>
+              </div>
+              <span className="metric-desc">Logística integrada de ponta</span>
+            </div>
+          </div>
+
+          {/* Filtros e Barra de Pesquisa */}
+          <div className="table-controls shadow-sm">
+            <div className="search-bar">
+              <FaSearch className="search-bar-icon" />
+              <input 
+                type="text" 
+                placeholder="Buscar por produto, categoria, código ou fornecedor..." 
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+            <div className="sorting-group">
+              <label>Ordenar por:</label>
+              <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="sort-select">
+                <option value="economy">Maior Economia (%)</option>
+                <option value="price">Menor Preço Ofertado</option>
+                <option value="quality">Maior Qualidade</option>
+                <option value="delivery">Menor Prazo de Entrega</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Tabela de Produtos Comparados */}
+          <div className="table-container shadow-sm">
+            <table className="results-table">
+              <thead>
+                <tr>
+                  <th>Código Único</th>
+                  <th>Produto</th>
+                  <th>Categoria</th>
+                  <th>Qtd</th>
+                  <th>Preço Base (Un)</th>
+                  <th>Melhor Oferta</th>
+                  <th>Fornecedor Recomendado</th>
+                  <th>Qualidade</th>
+                  <th>Prazo</th>
+                  <th>Economia</th>
+                </tr>
+              </thead>
+              <tbody>
+                {displayResults.length > 0 ? (
+                  displayResults.map(item => (
+                    <tr key={item.id}>
+                      <td className="font-mono text-muted text-xs">{item.code}</td>
+                      <td className="font-semibold">{item.name}</td>
+                      <td><span className="badge-category">{item.category}</span></td>
+                      <td className="text-center">{item.quantity}</td>
+                      <td className="text-right">R$ {item.budgetPrice.toFixed(2)}</td>
+                      <td className="text-right font-bold text-primary">R$ {item.bestOffer.offerPrice.toFixed(2)}</td>
+                      <td>
+                        <div className="supplier-cell">
+                          <FaBuilding className="supplier-icon" />
+                          <span className="supplier-name" title={item.bestOffer.supplier}>{item.bestOffer.supplier}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <div className="quality-cell">
+                          <FaStar className="star-icon" />
+                          <span>{item.bestOffer.quality.toFixed(1)}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <div className="delivery-cell">
+                          <FaClock className="clock-icon" />
+                          <span>{item.bestOffer.deliveryDays}d</span>
+                        </div>
+                      </td>
+                      <td>
+                        <span className="badge-economy">
+                          -{item.bestOffer.savingsPercent.toFixed(0)}%
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan="10" className="no-results-td">Nenhum produto atende aos critérios de pesquisa.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+    }
+
+    // Tela de Upload Inicial (conforme a imagem)
+    return (
+      <div className="price-survey-container animate-fade-in-up">
+        <div className="main-survey-layout">
+          {/* Box de Upload */}
+          <div 
+            className={`upload-card ${isDragging ? 'dragging' : ''}`}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+          >
+            <input 
+              type="file" 
+              ref={fileInputRef} 
+              onChange={handleFileChange} 
+              accept=".csv"
+              style={{ display: 'none' }}
+            />
+            <div className="upload-icon-container">
+              <FaUpload className="upload-arrow-icon" />
+            </div>
+            
+            <h3 className="upload-main-text">Envie a planilha CSV do edital</h3>
+            <p className="upload-sub-text">
+              Arraste o arquivo ou clique para selecionar. Colunas aceitas:
+              <br />
+              <span className="badge-column">produto</span>, <span className="badge-column">quantidade</span>, <span className="badge-column">categoria</span>, <span className="badge-column">preco</span>
+            </p>
+
+            {error && <div className="upload-error-box"><FaExclamationTriangle /> {error}</div>}
+
+            <button 
+              className="select-csv-btn" 
+              onClick={triggerFileSelect}
+              disabled={loading}
+            >
+              {loading ? 'Analisando planilha...' : 'Selecionar CSV'}
+            </button>
+          </div>
+
+          {/* Card "Como funciona" */}
+          <div className="how-it-works-card">
+            <h3>Como funciona</h3>
+            <ol className="steps-list">
+              <li>
+                <span className="step-num">1</span>
+                <span className="step-text">Envie a planilha CSV disponibilizada pelo órgão.</span>
+              </li>
+              <li>
+                <span className="step-num">2</span>
+                <span className="step-text">Confira os produtos importados.</span>
+              </li>
+              <li>
+                <span className="step-num">3</span>
+                <span className="step-text">Execute o levantamento nos filiados.</span>
+              </li>
+              <li>
+                <span className="step-num">4</span>
+                <span className="step-text">Baixe o comparativo consolidado.</span>
+              </li>
+            </ol>
+
+            <button className="download-model-btn" onClick={downloadTemplate}>
+              Baixar modelo de planilha
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   return (
-    <div className="home-dashboard animate-fade-in">
-      {/* Top Navbar */}
-      <header className="dashboard-header">
-        <div className="header-brand">
-          <FaShieldAlt className="brand-logo-icon" />
-          <h1 className="brand-title">ARQUIVO <span className="highlight">X</span></h1>
+    <DashboardLayout 
+      user={user} 
+      onLogout={onLogout} 
+      activeTab={activeTab} 
+      onTabChange={setActiveTab}
+    >
+      <div className="price-survey-wrapper">
+        <div className="price-survey-header">
+          <h2>Levantamento de preços</h2>
+          <p>Importe a planilha do governo com os produtos e compare ofertas de fornecedores filiados.</p>
         </div>
-        <div className="user-profile">
-          <div className="user-info">
-            <span className="user-name">{user?.name || 'Agente Especial'}</span>
-            <span className="user-clearance">ACESSO ALFA</span>
-          </div>
-          <button className="logout-btn" onClick={onLogout} title="Sair do Sistema">
-            <FaSignOutAlt />
-            <span>Sair</span>
-          </button>
-        </div>
-      </header>
-
-      <main className="dashboard-content">
-        {/* Welcome Section */}
-        <section className="welcome-banner animate-fade-in-up">
-          <div className="welcome-text">
-            <h2>Bem-vindo à Central de Comando, {user?.name?.split(' ')[0] || 'Agente'}!</h2>
-            <p>O terminal de monitoramento do arquivo confidencial está operacional. Todas as conexões são auditadas.</p>
-          </div>
-          <div className="system-status-indicator">
-            <span className="pulse-dot"></span>
-            <span>Link Seguro Ativo</span>
-          </div>
-        </section>
-
-        {/* Overview Stats Widgets */}
-        <section className="stats-grid">
-          <div className="stat-card">
-            <div className="stat-header">
-              <FaServer className="stat-icon purple" />
-              <span className="stat-title">Carga do Processador</span>
-            </div>
-            <div className="stat-value">{systemLoad}%</div>
-            <div className="stat-progress-bar">
-              <div className="stat-progress-fill" style={{ width: `${systemLoad}%`, backgroundColor: systemLoad > 75 ? 'var(--error)' : 'var(--primary-color)' }}></div>
-            </div>
-          </div>
-
-          <div className="stat-card">
-            <div className="stat-header">
-              <FaDatabase className="stat-icon blue" />
-              <span className="stat-title">Logs Armazenados</span>
-            </div>
-            <div className="stat-value">{logs.length}</div>
-            <span className="stat-subtitle">Sincronizado na nuvem</span>
-          </div>
-
-          <div className="stat-card">
-            <div className="stat-header">
-              <FaSignal className="stat-icon success" />
-              <span className="stat-title">Agentes Ativos</span>
-            </div>
-            <div className="stat-value">{activeUsers}</div>
-            <span className="stat-subtitle">Sessões SSH verificadas</span>
-          </div>
-        </section>
-
-        {/* Logs and Terminal Section */}
-        <div className="dashboard-grid">
-          {/* Activity Console logs */}
-          <section className="card-section logs-section">
-            <div className="section-header">
-              <div className="section-title">
-                <FaTerminal className="section-icon" />
-                <h3>Console de Atividades</h3>
-              </div>
-              <div className="search-box">
-                <FaSearch className="search-icon" />
-                <input
-                  type="text"
-                  placeholder="Filtrar eventos..."
-                  value={searchFilter}
-                  onChange={(e) => setSearchFilter(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="logs-container">
-              {filteredLogs.length > 0 ? (
-                filteredLogs.map(log => (
-                  <div key={log.id} className={`log-item log-${log.type}`}>
-                    <span className="log-time">{log.time}</span>
-                    <span className="log-category">[{log.category}]</span>
-                    <p className="log-message">{log.message}</p>
-                    <button className="log-delete-btn" onClick={() => handleDeleteLog(log.id)} title="Excluir Registro">
-                      <FaTrashAlt />
-                    </button>
-                  </div>
-                ))
-              ) : (
-                <div className="no-logs">Nenhum evento encontrado.</div>
-              )}
-            </div>
-          </section>
-
-          {/* Log Creator Form */}
-          <section className="card-section log-creator-section">
-            <div className="section-header">
-              <div className="section-title">
-                <FaFolderOpen className="section-icon" />
-                <h3>Registrar Ocorrência</h3>
-              </div>
-            </div>
-
-            <form onSubmit={handleAddLog} className="log-form">
-              <div className="form-group">
-                <label className="form-label">Categoria de Entrada</label>
-                <select
-                  value={newLogCategory}
-                  onChange={(e) => setNewLogCategory(e.target.value)}
-                  className="dashboard-select"
-                >
-                  <option value="SYSTEM">SYSTEM (Sistema Geral)</option>
-                  <option value="SECURITY">SECURITY (Alerta de Segurança)</option>
-                  <option value="ACCESS">ACCESS (Log de Acesso)</option>
-                  <option value="NETWORK">NETWORK (Rede e Tráfego)</option>
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">Descrição do Evento</label>
-                <textarea
-                  placeholder="Descreva a atividade ou incidente observado..."
-                  value={newLogMsg}
-                  onChange={(e) => setNewLogMsg(e.target.value)}
-                  className="dashboard-textarea"
-                  maxLength={150}
-                  required
-                ></textarea>
-              </div>
-
-              <button type="submit" className="add-log-btn">
-                <FaPlus />
-                <span>Salvar Entrada</span>
-              </button>
-            </form>
-          </section>
-        </div>
-      </main>
-
-      <footer className="dashboard-footer">
-        <p>&copy; {new Date().getFullYear()} ARQUIVO-X UFC. Protocolo de segurança ativado.</p>
-      </footer>
-    </div>
+        {renderTabContent()}
+      </div>
+    </DashboardLayout>
   );
 };
 
