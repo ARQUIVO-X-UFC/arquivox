@@ -1,0 +1,17 @@
+/* Adicionando layouts específicos para o formulário de registro */
+
+.form-row {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+
+.half-width {
+  flex: 1;
+}
+
+@media (max-width: 480px) {
+  .form-row {
+    flex-direction: column;
+  }
+}

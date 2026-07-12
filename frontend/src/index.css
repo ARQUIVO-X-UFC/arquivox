@@ -1,0 +1,67 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Merriweather:wght@400;700;900&display=swap');
+
+:root {
+  /* Cores Governamentais / Institucionais */
+  --primary-blue: #003366; /* Azul escuro principal */
+  --primary-blue-hover: #002244;
+  --bg-light: #f8f9fa; /* Fundo claro para a área do formulário */
+  --bg-dark: #003366; /* Fundo do painel esquerdo */
+  
+  /* Cores de Texto */
+  --text-dark: #1a202c; /* Texto principal no painel claro */
+  --text-light: #ffffff; /* Texto principal no painel escuro */
+  --text-muted: #718096; /* Texto secundário / placeholders */
+  
+  /* Utilitários */
+  --success: #48bb78;
+  --error: #f56565;
+  --border-color: #e2e8f0;
+  --input-bg: #ffffff;
+  
+  --transition-smooth: all 0.2s ease-in-out;
+  
+  /* Fontes */
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Merriweather', Georgia, serif;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-color: var(--bg-light);
+  color: var(--text-dark);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Tipografia */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-serif);
+  color: inherit;
+}
+
+/* Animações simples (mantendo fade in) */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(15px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.4s ease-out forwards;
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.4s ease-out forwards;
+}
