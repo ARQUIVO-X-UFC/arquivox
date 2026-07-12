@@ -69,3 +69,7 @@ cypress/screenshots/
 cypress/videos/
 playwright-report/
 test-results/
+
+# Temporary and test scripts
+run_test.js
+test2.js
