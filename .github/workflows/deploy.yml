@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
   deploy:
@@ -30,7 +31,7 @@ jobs:
             echo "NODE_ENV=production" >> .env
             echo "N8N_WEBHOOK_START=${{ secrets.N8N_WEBHOOK_START }}" >> .env
 
-            pm2 restart backend-arquivox
+            pm2 restart backend-arquivox --update-env
 
             # 2. Atualiza, compila e reinicia o Frontend
             cd ../frontend
