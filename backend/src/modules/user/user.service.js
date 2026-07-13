@@ -1,4 +1,5 @@
 import { supabase } from "../../database/supabase.js"
+import { createClient } from "@supabase/supabase-js"
 import { createUserProfile } from "./user.repository.js"
 import { isValidEmail } from "../../utils/validation.util.js"
 export async function registerUserService({ name, email, password, orgao_id }) {
@@ -8,7 +9,12 @@ export async function registerUserService({ name, email, password, orgao_id }) {
   if (!isValidEmail(email)) {
     throw new Error("Formato de email inválido")
   }
-  const { data: authData, error: authError } = await supabase.auth.signUp({
+
+  const tempClient = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false }
+  })
+
+  const { data: authData, error: authError } = await tempClient.auth.signUp({
     email,
     password,
   })
@@ -39,7 +45,12 @@ export async function loginUserService({ email, password }) {
   if (!isValidEmail(email)) {
     throw new Error("Formato de email inválido")
   }
-  const { data, error } = await supabase.auth.signInWithPassword({
+
+  const tempClient = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false }
+  })
+
+  const { data, error } = await tempClient.auth.signInWithPassword({
     email,
     password,
   })
