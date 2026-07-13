@@ -35,5 +35,8 @@ jobs:
             # 2. Atualiza, compila e reinicia o Frontend
             cd ../frontend
             npm install
+
+            echo "VITE_API_URL=http://${{ secrets.ORACLE_HOST }}:3001" > .env
+
             npm run build
             pm2 restart frontend-arquivox
