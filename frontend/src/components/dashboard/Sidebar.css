@@ -58,8 +58,23 @@
 .sidebar-menu {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 24px;
   flex-grow: 1;
+}
+
+.sidebar-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.section-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.4);
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+  padding: 0 16px;
 }
 
 .menu-item {
@@ -85,9 +100,12 @@
 }
 
 .menu-item.active {
-  background-color: rgba(255, 255, 255, 0.15);
+  background-color: rgba(255, 255, 255, 0.12);
   color: #ffffff;
   font-weight: 600;
+  border-left: 3px solid #4da6ff;
+  border-radius: 0 8px 8px 0;
+  padding-left: 13px; /* Compensar a borda */
 }
 
 .menu-icon {

@@ -1,19 +1,31 @@
-import { useState } from 'react';
-import AuthLayout from '../layout/AuthLayout';
-import '../login/Login.css'; // Reutilizar estilos base de formulário
-import './Register.css';
+import { useState, useEffect } from 'react'
+import AuthLayout from '../layout/AuthLayout'
+import api from '../../lib/api'
+import '../login/Login.css'
+import './Register.css'
 
 const Register = ({ onNavigate, onRegister }) => {
   const [name, setName] = useState('');
-  const [unit, setUnit] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [unit, setUnit] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [orgaos, setOrgaos] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  
+  useEffect(() => {
+    // Carregar lista de órgãos
+    api.get('/orgao/list')
+      .then(res => {
+        setOrgaos(res.data)
+        if (res.data.length > 0) setUnit(res.data[0].id)
+      })
+      .catch(err => console.error("Erro ao carregar órgãos", err))
+  }, [])
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     setError('');
 
@@ -38,14 +50,31 @@ const Register = ({ onNavigate, onRegister }) => {
       return;
     }
 
-    setLoading(true);
+    setLoading(true)
 
-    // Simulação
-    setTimeout(() => {
-      setLoading(false);
-      onRegister({ name, unit, email, password });
-    }, 1200);
-  };
+    try {
+      // Por padrão, quem se cadastra ganha role "demandante" e vincula a um orgao_id
+      const response = await api.post('/user/register', {
+        email,
+        password,
+        name,
+        orgao_id: parseInt(unit) || 1, // fallback temporário
+        role: 'demandante'
+      })
+      // Como o register não retorna token, fazemos o login automaticamente a seguir
+      const loginRes = await api.post('/user/login', { email, password })
+      const loginData = loginRes.data
+      
+      localStorage.setItem('arquivox_token', loginData.access_token)
+      localStorage.setItem('arquivox_user', JSON.stringify(loginData.user))
+      
+      onRegister(loginData.user)
+    } catch (err) {
+      setError(err.response?.data?.error || 'Erro ao criar conta. Tente novamente.')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   return (
     <AuthLayout
@@ -82,16 +111,20 @@ const Register = ({ onNavigate, onRegister }) => {
           </div>
 
           <div className="input-group">
-            <label className="input-label">Órgão / Unidade</label>
-            <input
-              type="text"
-              placeholder="Ex.: Pró-Reitoria de Administração"
+            <label className="input-label">Setor Demandante</label>
+            <select
               value={unit}
               onChange={(e) => setUnit(e.target.value)}
               className={error && !unit ? 'input-error' : ''}
-              disabled={loading}
+              disabled={loading || orgaos.length === 0}
               required
-            />
+            >
+              <option value="" disabled>Selecione seu setor demandante</option>
+              {orgaos.map(org => (
+                <option key={org.id} value={org.id}>{org.nome}</option>
+              ))}
+            </select>
+            {orgaos.length === 0 && <small style={{color: '#999', marginTop: '4px'}}>Nenhum setor cadastrado no banco ainda.</small>}
           </div>
 
           <div className="input-group">

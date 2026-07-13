@@ -8,11 +8,14 @@ import {
 import './Sidebar.css';
 
 const Sidebar = ({ user, onLogout, activeTab, onTabChange }) => {
-  const menuItems = [
-    { id: 'import', label: 'Importar planilha', icon: <FaUpload /> },
+  const mainItems = [
+    { id: 'list', label: 'Meus Levantamentos', icon: <FaFileAlt /> },
+    { id: 'import', label: 'Novo Levantamento', icon: <FaUpload /> },
     { id: 'analytics', label: 'Análises', icon: <FaChartPie /> },
+  ];
+
+  const systemItems = [
     { id: 'suppliers', label: 'Fornecedores filiados', icon: <FaBuilding /> },
-    { id: 'reports', label: 'Relatórios', icon: <FaFileAlt /> },
     { id: 'settings', label: 'Configurações', icon: <FaCog /> }
   ];
 
@@ -27,16 +30,33 @@ const Sidebar = ({ user, onLogout, activeTab, onTabChange }) => {
       </div>
 
       <nav className="sidebar-menu">
-        {menuItems.map((item) => (
-          <button
-            key={item.id}
-            className={`menu-item ${activeTab === item.id ? 'active' : ''}`}
-            onClick={() => onTabChange(item.id)}
-          >
-            <span className="menu-icon">{item.icon}</span>
-            <span className="menu-label">{item.label}</span>
-          </button>
-        ))}
+        <div className="sidebar-section">
+          <span className="section-title">PRINCIPAL</span>
+          {mainItems.map((item) => (
+            <button
+              key={item.id}
+              className={`menu-item ${activeTab === item.id ? 'active' : ''}`}
+              onClick={() => onTabChange(item.id)}
+            >
+              <span className="menu-icon">{item.icon}</span>
+              <span className="menu-label">{item.label}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="sidebar-section">
+          <span className="section-title">SISTEMA</span>
+          {systemItems.map((item) => (
+            <button
+              key={item.id}
+              className={`menu-item ${activeTab === item.id ? 'active' : ''}`}
+              onClick={() => onTabChange(item.id)}
+            >
+              <span className="menu-icon">{item.icon}</span>
+              <span className="menu-label">{item.label}</span>
+            </button>
+          ))}
+        </div>
       </nav>
 
       <div className="sidebar-footer">

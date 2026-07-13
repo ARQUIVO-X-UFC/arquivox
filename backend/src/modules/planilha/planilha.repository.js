@@ -3,7 +3,6 @@ export async function createPlanilha(
   user_id,
   nome_arquivo,
   total_itens,
-  payload_enviado,
   n8n_task_id,
 ) {
   const { data, error } = await supabase
@@ -13,8 +12,8 @@ export async function createPlanilha(
         user_id,
         nome_arquivo,
         total_itens,
-        payload_enviado,
         n8n_task_id,
+        payload_enviado: [],
         status: "pendente",
       },
     ])
@@ -46,13 +45,40 @@ export async function getPlanilhaById(id) {
   }
   return data
 }
-export async function updatePlanilhaResultado(id, resultado, status) {
+export async function updatePlanilhaStatus(id, status) {
   const { data, error } = await supabase
     .from("planilhas")
-    .update({ resultado, status })
+    .update({ status })
     .eq("id", id)
     .select()
     .single()
   if (error) throw error
   return data
+}
+export async function updatePlanilhaTaskId(id, n8n_task_id) {
+  const { data, error } = await supabase
+    .from("planilhas")
+    .update({ n8n_task_id })
+    .eq("id", id)
+    .select()
+    .single()
+  if (error) throw error
+  return data
+}
+export async function deletePlanilha(id, user_id) {
+  const { error } = await supabase
+    .from("planilhas")
+    .delete()
+    .eq("id", id)
+    .eq("user_id", user_id)
+  if (error) throw error
+  return true
+}
+export async function deleteTask(taskId) {
+  if (!taskId) return
+  const { error } = await supabase.from("tasks").delete().eq("taskId", taskId)
+  if (error) {
+    console.error("Erro ao deletar da tabela tasks:", error)
+  }
+  return true
 }

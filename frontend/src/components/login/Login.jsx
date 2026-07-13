@@ -1,52 +1,52 @@
-import { useState } from 'react';
-import AuthLayout from '../layout/AuthLayout';
-import { getLoginResult, getForgotPasswordResult } from '../../lib/auth';
-import './Login.css';
+import { useState } from 'react'
+import AuthLayout from '../layout/AuthLayout'
+import api from '../../lib/api'
+import './Login.css'
 
-const DEMO_EMAIL = 'teste@teste.x';
-const DEMO_PASSWORD = 'teste123';
+const DEMO_EMAIL = 'teste@teste.x'
+const DEMO_PASSWORD = 'teste123'
 
-const Login = ({ onNavigate, onLogin, users = [] }) => {
+const Login = ({ onNavigate, onLogin }) => {
   const [email, setEmail] = useState(DEMO_EMAIL);
   const [password, setPassword] = useState(DEMO_PASSWORD);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    setError('');
-    setSuccessMessage('');
+  const handleSubmit = async (event) => {
+    event.preventDefault()
+    setError('')
+    setSuccessMessage('')
+    setLoading(true)
 
-    const result = getLoginResult({ users, email, password });
-
-    if (!result.success) {
-      setError(result.message);
-      return;
+    try {
+      const response = await api.post('/user/login', {
+        email,
+        password
+      })
+      
+      const data = response.data
+      
+      // O Supabase retorna a sessão diretamente (data.access_token e data.user)
+      localStorage.setItem('arquivox_token', data.access_token)
+      localStorage.setItem('arquivox_user', JSON.stringify(data.user))
+      
+      onLogin(data.user)
+    } catch (err) {
+      setError(err.response?.data?.error || 'Erro ao realizar login')
+    } finally {
+      setLoading(false)
     }
-
-    setLoading(true);
-
-    setTimeout(() => {
-      setLoading(false);
-      onLogin(result.user.email, password);
-    }, 1200);
-  };
+  }
 
   const handleForgotPassword = (event) => {
-    event.preventDefault();
-    setError('');
-    setSuccessMessage('');
-
-    const result = getForgotPasswordResult({ users, email });
-
-    if (!result.success) {
-      setError(result.message);
-      return;
-    }
-
-    setSuccessMessage(result.message);
-  };
+    event.preventDefault()
+    setError('')
+    setSuccessMessage('')
+    
+    // Futuramente ligar com /user/reset-password
+    setError('Funcionalidade de recuperação ainda não conectada à API real.')
+  }
 
   return (
     <AuthLayout

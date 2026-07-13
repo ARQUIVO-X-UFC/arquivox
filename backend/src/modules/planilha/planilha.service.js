@@ -2,17 +2,23 @@ import {
   createPlanilha,
   listPlanilhasByUser,
   getPlanilhaById,
-  updatePlanilhaResultado,
+  updatePlanilhaStatus,
+  updatePlanilhaTaskId,
+  deletePlanilha,
+  deleteTask,
 } from "./planilha.repository.js"
+import {
+  createItensEmLote,
+  getItensByPlanilhaId,
+  getProgressoPlanilha,
+} from "./planilha_itens.repository.js"
 import {
   gerarTemplateCSV,
   parsearCSV,
+  gerarCSVEnriquecido,
   gerarCSVResultado,
 } from "../../utils/csv.util.js"
-import {
-  dispararProcessamento,
-  consultarResultado,
-} from "../../utils/n8n.util.js"
+import { dispararProcessamento } from "../../utils/n8n.util.js"
 export async function gerarTemplateService() {
   return gerarTemplateCSV()
 }
@@ -27,22 +33,33 @@ export async function uploadPlanilhaService(user_id, file) {
   if (itens.length === 0) {
     throw new Error("CSV está vazio ou não possui itens válidos")
   }
-  let n8n_task_id = null
-  try {
-    n8n_task_id = await dispararProcessamento(file.buffer, file.originalname)
-  } catch (e) {
-    throw new Error(
-      "Falha ao comunicar com o n8n para iniciar o processamento.",
-    )
-  }
   const planilha = await createPlanilha(
     user_id,
     file.originalname,
     itens.length,
-    itens,
-    n8n_task_id,
+    null,
   )
   if (!planilha) throw new Error("Erro interno ao criar planilha")
+  const itensParaInserir = itens.map((item, idx) => ({
+    planilha_id: planilha.id,
+    linha: idx + 1,
+    nome: item.nome,
+    quantidade: item.quantidade,
+    caracteristica: item.caracteristica || "",
+    status: "pendente",
+  }))
+  const inseridos = await createItensEmLote(itensParaInserir)
+  const csvEnriquecido = gerarCSVEnriquecido(inseridos)
+  let n8n_task_id = null
+  try {
+    const buffer = Buffer.from(csvEnriquecido, "utf-8")
+    n8n_task_id = await dispararProcessamento(buffer, file.originalname)
+    if (n8n_task_id) {
+      await updatePlanilhaTaskId(planilha.id, n8n_task_id)
+    }
+  } catch (e) {
+    console.error("Falha ao comunicar com n8n, mas planilha foi salva", e)
+  }
   return planilha
 }
 export async function listPlanilhasService(user_id) {
@@ -51,50 +68,49 @@ export async function listPlanilhasService(user_id) {
 export async function getPlanilhaByIdService(id, user_id) {
   const planilha = await getPlanilhaById(id)
   if (!planilha) throw new Error("Planilha não encontrada")
+  const itens = await getItensByPlanilhaId(id)
+  planilha.resultado = itens
   return planilha
 }
 export async function getPlanilhaStatusService(id, user_id) {
   const planilha = await getPlanilhaById(id)
   if (!planilha) throw new Error("Planilha não encontrada")
+  const progresso = await getProgressoPlanilha(id)
   if (planilha.status === "concluida" || planilha.status === "erro") {
-    return { status: planilha.status }
+    return { status: planilha.status, progresso }
   }
-  if (planilha.n8n_task_id) {
-    const taskRow = await consultarResultado(planilha.n8n_task_id)
-    if (taskRow) {
-      const statusN8n = taskRow.Status
-      if (
-        statusN8n &&
-        (statusN8n.toLowerCase().includes("concluid") ||
-          statusN8n.toLowerCase() === "done" ||
-          statusN8n.toLowerCase() === "success")
-      ) {
-        await updatePlanilhaResultado(
-          planilha.id,
-          taskRow.Resultado,
-          "concluida",
-        )
-        return { status: "concluida" }
-      } else if (statusN8n && statusN8n.toLowerCase().includes("erro")) {
-        await updatePlanilhaResultado(
-          planilha.id,
-          taskRow.Resultado || null,
-          "erro",
-        )
-        return { status: "erro" }
-      }
+  if (progresso.pendentes === 0) {
+    const novoStatus =
+      progresso.erros > 0 && progresso.concluidos === 0 ? "erro" : "concluida"
+    await updatePlanilhaStatus(planilha.id, novoStatus)
+    if (planilha.n8n_task_id) {
+      await deleteTask(planilha.n8n_task_id).catch(() => null)
     }
+    return { status: novoStatus, progresso }
   }
-  return { status: planilha.status }
+  const diff = Date.now() - new Date(planilha.created_at).getTime()
+  if (diff > 15 * 60 * 1000) {
+    await updatePlanilhaStatus(planilha.id, "erro")
+    if (planilha.n8n_task_id) {
+      await deleteTask(planilha.n8n_task_id).catch(() => null)
+    }
+    return { status: "erro", progresso }
+  }
+  return { status: "pendente", progresso }
 }
 export async function downloadPlanilhaService(id, user_id) {
   const planilha = await getPlanilhaByIdService(id, user_id)
-  if (planilha.status !== "concluida" && planilha.status !== "erro") {
-    throw new Error("Planilha ainda não foi totalmente processada")
-  }
   if (!planilha.resultado || planilha.resultado.length === 0) {
-    throw new Error("Planilha processada mas não possui resultados válidos")
+    throw new Error("Planilha não possui resultados válidos")
   }
-  const csv = gerarCSVResultado(planilha.resultado)
+  const itens = planilha.resultado
+  const csv = gerarCSVResultado(itens)
   return { csv, nome_arquivo: `resultado_${planilha.nome_arquivo}` }
+}
+export async function deletePlanilhaService(id, user_id) {
+  const planilha = await getPlanilhaById(id)
+  if (planilha && planilha.n8n_task_id) {
+    await deleteTask(planilha.n8n_task_id)
+  }
+  return await deletePlanilha(id, user_id)
 }
