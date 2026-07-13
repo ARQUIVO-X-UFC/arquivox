@@ -1,0 +1,31 @@
+name: Deploy Automático
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conectando na Oracle e atualizando o servidor
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.ORACLE_HOST }}
+          username: ubuntu
+          key: ${{ secrets.ORACLE_SSH_KEY }}
+          script: |
+            cd ~/arquivox
+            git pull origin main
+
+            # 1. Atualiza e reinicia o Backend
+            cd backend
+            npm install
+            pm2 restart backend-arquivox
+
+            # 2. Atualiza, compila e reinicia o Frontend
+            cd ../frontend
+            npm install
+            npm run build
+            pm2 restart frontend-arquivox
