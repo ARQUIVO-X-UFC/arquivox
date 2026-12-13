@@ -1,0 +1,32 @@
+:root {
+  --cor-primaria: #003366;
+  --cor-primaria-hover: #002244;
+  --cor-texto: #1a202c;
+  --cor-texto-secundario: #4a5568;
+  --cor-sucesso: #2f855a;
+  --cor-alerta: #975a16;
+  --cor-erro: #c53030;
+  --cor-fundo: #f8f9fa;
+  --cor-superficie: #ffffff;
+  --cor-borda: #e2e8f0;
+
+  --selo-a-fundo: #e6f4ea;
+  --selo-b-fundo: #e8f0fe;
+  --selo-c-fundo: #fef7e0;
+  --selo-d-fundo: #fdecea;
+  --selo-texto: #1a202c;
+
+  --esp-1: 4px;
+  --esp-2: 8px;
+  --esp-3: 12px;
+  --esp-4: 16px;
+  --esp-5: 24px;
+  --esp-6: 32px;
+  --esp-7: 48px;
+
+  --raio-controle: 6px;
+  --raio-cartao: 10px;
+
+  --fonte-corpo: 'Inter', system-ui, -apple-system, sans-serif;
+  --fonte-titulo: 'Merriweather', Georgia, serif;
+}
