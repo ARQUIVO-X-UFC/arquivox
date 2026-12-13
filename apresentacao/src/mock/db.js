@@ -16,6 +16,7 @@ export function criarEstadoInicial() {
   return {
     schemaVersion: 1,
     sessao: null,
+    usuarios: [],
     levantamentos: structuredClone(SEED.levantamentos),
     fichas: structuredClone(SEED.fichas),
     configuracoes: {

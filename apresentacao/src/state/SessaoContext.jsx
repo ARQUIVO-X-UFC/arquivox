@@ -59,6 +59,11 @@ export function SessaoProvider({ children }) {
     setUsuario(null);
   }, []);
 
+  const cadastrar = useCallback(async (dados) => {
+    const { data } = await post('/usuarios', dados);
+    return data.usuario;
+  }, []);
+
   const recarregarSessao = useCallback(async () => {
     try {
       const { data } = await get('/sessao');
@@ -69,7 +74,7 @@ export function SessaoProvider({ children }) {
   }, []);
 
   return (
-    <SessaoContext.Provider value={{ usuario, carregando, entrar, sair, recarregarSessao }}>
+    <SessaoContext.Provider value={{ usuario, carregando, entrar, sair, cadastrar, recarregarSessao }}>
       {children}
     </SessaoContext.Provider>
   );

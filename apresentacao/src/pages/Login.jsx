@@ -2,211 +2,402 @@ import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { useSessao } from '../state/SessaoContext.jsx';
 import Button from '../components/ui/Button.jsx';
-
-function IlustracaoArquivoX() {
-  return (
-    <svg
-      viewBox="0 0 420 240"
-      width="100%"
-      style={{ maxWidth: '400px', height: 'auto', display: 'block' }}
-      role="img"
-      aria-label="Fluxo do Arquivo X: lista de itens por CSV ou CATMAT, ranking por custo total e selo ambiental, e geração do ETP em PDF"
-    >
-      <rect x="8" y="16" width="404" height="208" rx="14" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.25)" strokeWidth="1.5" />
-
-      {/* Cartão 1: Lista / CATMAT */}
-      <rect x="26" y="42" width="108" height="156" rx="10" fill="#ffffff" />
-      <rect x="38" y="56" width="52" height="10" rx="4" fill="#003366" />
-      <rect x="38" y="76" width="84" height="8" rx="3" fill="#cbd5e0" />
-      <rect x="38" y="92" width="74" height="8" rx="3" fill="#e2e8f0" />
-      <rect x="38" y="114" width="84" height="8" rx="3" fill="#cbd5e0" />
-      <rect x="38" y="130" width="66" height="8" rx="3" fill="#e2e8f0" />
-      <rect x="38" y="158" width="84" height="24" rx="6" fill="#e8f0fe" />
-      <text x="80" y="174" textAnchor="middle" fill="#003366" fontSize="10" fontWeight="700" fontFamily="Inter, sans-serif">
-        CSV / CATMAT
-      </text>
-
-      {/* Seta 1 */}
-      <path d="M140 120 H156 M151 114 L157 120 L151 126" stroke="#ffffff" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-
-      {/* Cartão 2: Ranking CTP + Selo A */}
-      <rect x="162" y="34" width="114" height="172" rx="10" fill="#ffffff" />
-      <rect x="174" y="48" width="62" height="10" rx="4" fill="#003366" />
-      <rect x="174" y="68" width="90" height="36" rx="6" fill="#e6f4ea" stroke="#2f855a" strokeWidth="1" />
-      <circle cx="190" cy="86" r="10" fill="#2f855a" />
-      <text x="190" y="90" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="700" fontFamily="Inter, sans-serif">
-        A
-      </text>
-      <rect x="206" y="78" width="48" height="7" rx="3" fill="#1e4620" />
-      <rect x="206" y="90" width="36" height="6" rx="3" fill="#2f855a" opacity="0.6" />
-
-      <rect x="174" y="114" width="90" height="26" rx="6" fill="#e8f0fe" />
-      <circle cx="190" cy="127" r="8" fill="#003366" />
-      <text x="190" y="131" textAnchor="middle" fill="#ffffff" fontSize="9.5" fontWeight="700" fontFamily="Inter, sans-serif">
-        B
-      </text>
-      <rect x="204" y="123" width="48" height="7" rx="3" fill="#4a5568" />
-
-      <rect x="174" y="150" width="90" height="12" rx="6" fill="#e2e8f0" />
-      <rect x="174" y="150" width="58" height="12" rx="6" fill="#003366" />
-      <text x="219" y="186" textAnchor="middle" fill="#003366" fontSize="10" fontWeight="700" fontFamily="Inter, sans-serif">
-        CTP + Selo IS
-      </text>
-
-      {/* Seta 2 */}
-      <path d="M282 120 H298 M293 114 L299 120 L293 126" stroke="#ffffff" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-
-      {/* Cartão 3: ETP PDF */}
-      <rect x="304" y="42" width="90" height="156" rx="10" fill="#ffffff" />
-      <rect x="316" y="56" width="42" height="10" rx="4" fill="#003366" />
-      <rect x="316" y="76" width="66" height="7" rx="3" fill="#cbd5e0" />
-      <rect x="316" y="90" width="58" height="7" rx="3" fill="#e2e8f0" />
-      <rect x="316" y="104" width="66" height="7" rx="3" fill="#cbd5e0" />
-      <rect x="316" y="118" width="48" height="7" rx="3" fill="#e2e8f0" />
-      <rect x="316" y="158" width="66" height="24" rx="6" fill="#003366" />
-      <text x="349" y="174" textAnchor="middle" fill="#ffffff" fontSize="10" fontWeight="700" fontFamily="Inter, sans-serif">
-        ETP PDF
-      </text>
-    </svg>
-  );
-}
+import PasswordInput from '../components/ui/PasswordInput.jsx';
 
 export default function Login() {
-  const { usuario, entrar } = useSessao();
+  const { usuario, entrar, cadastrar } = useSessao();
   const navigate = useNavigate();
+
+  const [aba, setAba] = useState('login');
+
+  // Campos de login
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
-  const [erro, setErro] = useState('');
-  const [enviando, setEnviando] = useState(false);
+  const [erroLogin, setErroLogin] = useState('');
+  const [sucessoCadastro, setSucessoCadastro] = useState('');
+  const [enviandoLogin, setEnviandoLogin] = useState(false);
+
+  // Campos de cadastro
+  const [cadNome, setCadNome] = useState('');
+  const [cadEmail, setCadEmail] = useState('');
+  const [cadSiape, setCadSiape] = useState('');
+  const [cadCargo, setCadCargo] = useState('');
+  const [cadSetor, setCadSetor] = useState('');
+  const [cadSenha, setCadSenha] = useState('');
+  const [cadConfirmarSenha, setCadConfirmarSenha] = useState('');
+  const [erroCadastro, setErroCadastro] = useState('');
+  const [enviandoCadastro, setEnviandoCadastro] = useState(false);
 
   if (usuario) {
     return <Navigate to="/levantamentos" replace />;
   }
 
-  const handleSubmit = async (e) => {
+  const alternarAba = (novaAba) => {
+    setAba(novaAba);
+    setErroLogin('');
+    setErroCadastro('');
+    if (novaAba === 'cadastro') {
+      setSucessoCadastro('');
+    }
+  };
+
+  const handleLogin = async (e) => {
     e.preventDefault();
-    setErro('');
-    setEnviando(true);
+    setErroLogin('');
+    setEnviandoLogin(true);
     try {
       await entrar(email, senha);
       navigate('/levantamentos');
     } catch (err) {
-      setErro(err?.mensagem || 'E-mail ou senha incorretos.');
+      setErroLogin(err?.mensagem || 'E-mail ou senha incorretos.');
     } finally {
-      setEnviando(false);
+      setEnviandoLogin(false);
+    }
+  };
+
+  const handleCadastro = async (e) => {
+    e.preventDefault();
+    setErroCadastro('');
+
+    const nomeTrim = cadNome.trim();
+    const emailTrim = cadEmail.trim();
+    const siapeTrim = cadSiape.trim();
+    const cargoTrim = cadCargo.trim();
+    const setorTrim = cadSetor.trim();
+
+    if (nomeTrim.length < 3) {
+      setErroCadastro('Informe seu nome completo (mínimo 3 caracteres).');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrim)) {
+      setErroCadastro('Informe um e-mail institucional válido.');
+      return;
+    }
+    if (!/^\d{5,10}$/.test(siapeTrim)) {
+      setErroCadastro('Informe uma matrícula SIAPE válida (5 a 10 dígitos numéricos).');
+      return;
+    }
+    if (cargoTrim.length < 2) {
+      setErroCadastro('Informe o seu cargo.');
+      return;
+    }
+    if (setorTrim.length < 2) {
+      setErroCadastro('Informe o setor ou coordenação.');
+      return;
+    }
+    if (cadSenha.length < 6) {
+      setErroCadastro('A senha deve ter pelo menos 6 caracteres.');
+      return;
+    }
+    if (cadSenha !== cadConfirmarSenha) {
+      setErroCadastro('A confirmação de senha não confere.');
+      return;
+    }
+
+    setEnviandoCadastro(true);
+    try {
+      const novo = await cadastrar({
+        nome: nomeTrim,
+        email: emailTrim,
+        siape: siapeTrim,
+        cargo: cargoTrim,
+        setor: setorTrim,
+        senha: cadSenha,
+      });
+      setEmail(novo.email);
+      setSenha('');
+      setCadNome('');
+      setCadEmail('');
+      setCadSiape('');
+      setCadCargo('');
+      setCadSetor('');
+      setCadSenha('');
+      setCadConfirmarSenha('');
+      setSucessoCadastro('Cadastro realizado com sucesso. Informe sua senha para entrar.');
+      setAba('login');
+    } catch (err) {
+      setErroCadastro(err?.mensagem || 'Não foi possível concluir o cadastro.');
+    } finally {
+      setEnviandoCadastro(false);
     }
   };
 
   return (
-    <main
-      style={{
-        minHeight: '100vh',
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
-      }}
-    >
-      <section
-        style={{
-          background: 'var(--cor-primaria)',
-          color: '#ffffff',
-          padding: '48px 40px',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          alignItems: 'flex-start',
-          gap: '24px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div
-            style={{
-              width: '48px',
-              height: '48px',
-              borderRadius: '8px',
-              background: '#ffffff',
-              color: 'var(--cor-primaria)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontFamily: 'var(--fonte-titulo)',
-              fontWeight: 700,
-              fontSize: '1.3rem',
-            }}
-          >
-            AX
-          </div>
-          <div>
-            <div style={{ fontWeight: 700, fontSize: '1.25rem' }}>Arquivo X</div>
-            <div style={{ fontSize: '0.875rem', opacity: 0.9 }}>UFC Campus Quixadá · Eixo 3 do PLS</div>
-          </div>
-        </div>
+    <main className="auth-shell">
+      <section className="auth-institucional" aria-label="Informações institucionais">
+        <div className="auth-institucional-conteudo">
+          <div className="auth-orgao">Universidade Federal do Ceará · Campus Quixadá</div>
 
-        <div style={{ maxWidth: '440px' }}>
-          <h1 style={{ color: '#ffffff', fontSize: '1.65rem', marginBottom: '10px', lineHeight: 1.3 }}>
-            Compras sustentáveis de TI com transparência
+          <div className="auth-marca">
+            <div className="auth-marca-icone" aria-hidden="true">
+              AX
+            </div>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: '1.25rem', lineHeight: 1.2 }}>Arquivo X</div>
+              <div style={{ fontSize: '0.875rem', color: '#e2e8f0' }}>
+                Plano de Logística Sustentável · Eixo 3
+              </div>
+            </div>
+          </div>
+
+          <h1 className="auth-titulo">
+            Assistente de Levantamento de Mercado Sustentável
           </h1>
-          <p style={{ margin: 0, lineHeight: 1.55, opacity: 0.95 }}>
-            Compare ofertas pelo Custo Total da Posse e Índice de Sustentabilidade (PLS UFC) e gere o Estudo Técnico Preliminar em PDF.
-          </p>
-        </div>
 
-        <IlustracaoArquivoX />
+          <p className="auth-descricao">
+            Apoio técnico para servidores requisitantes na comparação de ofertas por Custo Total da
+            Posse (CTP), Índice de Sustentabilidade (IS) e elaboração do Estudo Técnico Preliminar
+            (ETP) em PDF.
+          </p>
+
+          <div className="auth-referencias">
+            <span>
+              <strong>Base legal:</strong> Lei nº 14.133/2021 (art. 18, §1º e §2º)
+            </span>
+            <span>
+              <strong>Alinhamento:</strong> PLS UFC 2025-2027 · Objetivo 3.1 e Indicador 3.01.11
+            </span>
+          </div>
+        </div>
       </section>
 
-      <section
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '32px 24px',
-          background: 'var(--cor-fundo)',
-        }}
-      >
-        <div className="card" style={{ width: '100%', maxWidth: '420px' }}>
-          <h2 style={{ marginBottom: '4px', fontSize: '1.35rem' }}>Acessar o sistema</h2>
-          <p className="texto-secundario" style={{ marginTop: 0, marginBottom: '20px', fontSize: '0.9375rem' }}>
-            Entre com seu e-mail institucional para iniciar ou acompanhar levantamentos.
-          </p>
+      <section className="auth-painel-form" aria-label="Autenticação">
+        <div className="card auth-card">
+          <div className="auth-abas" role="tablist" aria-label="Modo de acesso">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={aba === 'login'}
+              className={`auth-aba ${aba === 'login' ? 'ativa' : ''}`}
+              data-testid="aba-login"
+              onClick={() => alternarAba('login')}
+            >
+              Entrar
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={aba === 'cadastro'}
+              className={`auth-aba ${aba === 'cadastro' ? 'ativa' : ''}`}
+              data-testid="aba-cadastro"
+              onClick={() => alternarAba('cadastro')}
+            >
+              Criar conta
+            </button>
+          </div>
 
-          <form onSubmit={handleSubmit}>
-            <div className="campo-grupo">
-              <label htmlFor="login-email">E-mail institucional</label>
-              <input
-                id="login-email"
-                type="email"
-                className="input"
-                data-testid="login-email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                autoComplete="username"
-              />
-            </div>
-
-            <div className="campo-grupo">
-              <label htmlFor="login-senha">Senha</label>
-              <input
-                id="login-senha"
-                type="password"
-                className="input"
-                data-testid="login-senha"
-                value={senha}
-                onChange={(e) => setSenha(e.target.value)}
-                required
-                autoComplete="current-password"
-              />
-            </div>
-
-            {erro && (
-              <p className="texto-erro" role="alert" data-testid="login-erro">
-                {erro}
+          {aba === 'login' ? (
+            <div>
+              <h2 style={{ marginBottom: '4px', fontSize: '1.3rem' }}>Acessar o sistema</h2>
+              <p className="texto-secundario" style={{ marginTop: 0, marginBottom: '20px', fontSize: '0.9375rem' }}>
+                Utilize seu e-mail institucional e senha para continuar.
               </p>
-            )}
 
-            <Button type="submit" data-testid="login-entrar" disabled={enviando} style={{ width: '100%' }}>
-              {enviando ? 'Entrando...' : 'Entrar'}
-            </Button>
-          </form>
+              {sucessoCadastro && (
+                <div className="alerta-sucesso" role="status" data-testid="cadastro-sucesso">
+                  {sucessoCadastro}
+                </div>
+              )}
+
+              <form onSubmit={handleLogin}>
+                <div className="campo-grupo">
+                  <label htmlFor="login-email">E-mail institucional</label>
+                  <input
+                    id="login-email"
+                    type="email"
+                    className="input"
+                    data-testid="login-email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    autoComplete="username"
+                  />
+                </div>
+
+                <div className="campo-grupo">
+                  <label htmlFor="login-senha">Senha</label>
+                  <PasswordInput
+                    id="login-senha"
+                    testId="login-senha"
+                    toggleTestId="login-senha-toggle"
+                    value={senha}
+                    onChange={(e) => setSenha(e.target.value)}
+                    required
+                    autoComplete="current-password"
+                  />
+                </div>
+
+                {erroLogin && (
+                  <p className="texto-erro" role="alert" data-testid="login-erro">
+                    {erroLogin}
+                  </p>
+                )}
+
+                <Button type="submit" data-testid="login-entrar" disabled={enviandoLogin} style={{ width: '100%' }}>
+                  {enviandoLogin ? 'Entrando...' : 'Entrar'}
+                </Button>
+              </form>
+
+              <p className="texto-secundario" style={{ textAlign: 'center', marginTop: '18px', marginBottom: 0, fontSize: '0.9375rem' }}>
+                Ainda não possui acesso?{' '}
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  style={{ padding: '2px 6px', color: 'var(--cor-primaria)', textDecoration: 'underline' }}
+                  onClick={() => alternarAba('cadastro')}
+                >
+                  Cadastre-se
+                </button>
+              </p>
+            </div>
+          ) : (
+            <div>
+              <h2 style={{ marginBottom: '4px', fontSize: '1.3rem' }}>Criar nova conta</h2>
+              <p className="texto-secundario" style={{ marginTop: 0, marginBottom: '20px', fontSize: '0.9375rem' }}>
+                Preencha seus dados institucionais para acessar o sistema.
+              </p>
+
+              <form onSubmit={handleCadastro}>
+                <div className="campo-grupo">
+                  <label htmlFor="cad-nome">Nome completo *</label>
+                  <input
+                    id="cad-nome"
+                    type="text"
+                    className="input"
+                    data-testid="cadastro-nome"
+                    value={cadNome}
+                    onChange={(e) => setCadNome(e.target.value)}
+                    required
+                    minLength={3}
+                    maxLength={100}
+                    autoComplete="name"
+                  />
+                </div>
+
+                <div className="campo-grupo">
+                  <label htmlFor="cad-email">E-mail institucional *</label>
+                  <input
+                    id="cad-email"
+                    type="email"
+                    className="input"
+                    data-testid="cadastro-email"
+                    placeholder="servidor@quixada.ufc.br"
+                    value={cadEmail}
+                    onChange={(e) => setCadEmail(e.target.value)}
+                    required
+                    autoComplete="email"
+                  />
+                </div>
+
+                <div className="auth-grade-dupla">
+                  <div className="campo-grupo">
+                    <label htmlFor="cad-siape">Matrícula SIAPE *</label>
+                    <input
+                      id="cad-siape"
+                      type="text"
+                      inputMode="numeric"
+                      className="input"
+                      data-testid="cadastro-siape"
+                      placeholder="Ex.: 1234567"
+                      value={cadSiape}
+                      onChange={(e) => setCadSiape(e.target.value.replace(/\D/g, ''))}
+                      required
+                      minLength={5}
+                      maxLength={10}
+                    />
+                  </div>
+
+                  <div className="campo-grupo">
+                    <label htmlFor="cad-cargo">Cargo *</label>
+                    <input
+                      id="cad-cargo"
+                      type="text"
+                      className="input"
+                      data-testid="cadastro-cargo"
+                      placeholder="Ex.: Técnico em TI"
+                      value={cadCargo}
+                      onChange={(e) => setCadCargo(e.target.value)}
+                      required
+                      maxLength={100}
+                    />
+                  </div>
+                </div>
+
+                <div className="campo-grupo">
+                  <label htmlFor="cad-setor">Setor / Coordenação *</label>
+                  <input
+                    id="cad-setor"
+                    type="text"
+                    className="input"
+                    data-testid="cadastro-setor"
+                    placeholder="Ex.: Coordenação de TI — Campus Quixadá"
+                    value={cadSetor}
+                    onChange={(e) => setCadSetor(e.target.value)}
+                    required
+                    maxLength={120}
+                  />
+                </div>
+
+                <div className="campo-grupo">
+                  <label htmlFor="cad-senha">Senha *</label>
+                  <PasswordInput
+                    id="cad-senha"
+                    testId="cadastro-senha"
+                    toggleTestId="cadastro-senha-toggle"
+                    value={cadSenha}
+                    onChange={(e) => setCadSenha(e.target.value)}
+                    required
+                    minLength={6}
+                    maxLength={64}
+                    autoComplete="new-password"
+                    placeholder="Mínimo de 6 caracteres"
+                  />
+                </div>
+
+                <div className="campo-grupo">
+                  <label htmlFor="cad-confirmar-senha">Confirmar senha *</label>
+                  <PasswordInput
+                    id="cad-confirmar-senha"
+                    testId="cadastro-confirmar-senha"
+                    toggleTestId="cadastro-confirmar-senha-toggle"
+                    value={cadConfirmarSenha}
+                    onChange={(e) => setCadConfirmarSenha(e.target.value)}
+                    required
+                    minLength={6}
+                    maxLength={64}
+                    autoComplete="new-password"
+                  />
+                </div>
+
+                {erroCadastro && (
+                  <p className="texto-erro" role="alert" data-testid="cadastro-erro">
+                    {erroCadastro}
+                  </p>
+                )}
+
+                <Button
+                  type="submit"
+                  data-testid="cadastro-enviar"
+                  disabled={enviandoCadastro}
+                  style={{ width: '100%' }}
+                >
+                  {enviandoCadastro ? 'Cadastrando...' : 'Criar conta'}
+                </Button>
+              </form>
+
+              <p className="texto-secundario" style={{ textAlign: 'center', marginTop: '18px', marginBottom: 0, fontSize: '0.9375rem' }}>
+                Já possui conta?{' '}
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  style={{ padding: '2px 6px', color: 'var(--cor-primaria)', textDecoration: 'underline' }}
+                  onClick={() => alternarAba('login')}
+                >
+                  Voltar ao login
+                </button>
+              </p>
+            </div>
+          )}
         </div>
       </section>
     </main>

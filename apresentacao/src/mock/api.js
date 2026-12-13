@@ -322,6 +322,16 @@ function calcularPainel(estado, query) {
   };
 }
 
+function listarUsuarios(estado) {
+  return [SEED.usuario, ...(estado.usuarios ?? [])];
+}
+
+function usuarioSemSenha(usuario) {
+  const { senha: _s, ...publico } = usuario;
+  void _s;
+  return publico;
+}
+
 /**
  * Executa uma requisição simulada contra o estado persistido em localStorage.
  * @param {'GET'|'POST'|'PUT'|'DELETE'} method
@@ -337,18 +347,61 @@ export async function request(method, path, body, storage) {
   const query = new URLSearchParams(search);
   const { estado } = carregarEstado(storage);
 
+  // Cadastro de usuário (rota pública)
+  if (method === 'POST' && pathname === '/usuarios') {
+    const nome = String(body?.nome ?? '').trim();
+    const email = String(body?.email ?? '').trim().toLowerCase();
+    const siape = String(body?.siape ?? '').trim();
+    const cargo = String(body?.cargo ?? '').trim();
+    const setor = String(body?.setor ?? '').trim();
+    const senha = String(body?.senha ?? '');
+
+    if (nome.length < 3 || nome.length > 100) {
+      return erro(422, 'Informe seu nome completo (3 a 100 caracteres).');
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return erro(422, 'Informe um e-mail institucional válido.');
+    }
+    if (!/^\d{5,10}$/.test(siape)) {
+      return erro(422, 'Informe uma matrícula SIAPE válida (5 a 10 dígitos).');
+    }
+    if (cargo.length < 2 || cargo.length > 100) {
+      return erro(422, 'Informe o cargo.');
+    }
+    if (setor.length < 2 || setor.length > 120) {
+      return erro(422, 'Informe o setor ou coordenação.');
+    }
+    if (senha.length < 6 || senha.length > 64) {
+      return erro(422, 'A senha deve ter entre 6 e 64 caracteres.');
+    }
+
+    const existentes = listarUsuarios(estado);
+    if (existentes.some((u) => u.email.toLowerCase() === email)) {
+      return erro(409, 'Já existe uma conta cadastrada com este e-mail.');
+    }
+    if (existentes.some((u) => String(u.siape) === siape)) {
+      return erro(409, 'Já existe uma conta cadastrada com esta matrícula SIAPE.');
+    }
+
+    const novoUsuario = { email, senha, nome, cargo, siape, setor };
+    estado.usuarios = [...(estado.usuarios ?? []), novoUsuario];
+    salvarEstado(estado, storage);
+    return { data: { usuario: usuarioSemSenha(novoUsuario) } };
+  }
+
   // Autenticação
   if (method === 'POST' && pathname === '/sessao') {
     const email = String(body?.email ?? '').trim().toLowerCase();
     const senha = String(body?.senha ?? '');
-    if (email !== SEED.usuario.email.toLowerCase() || senha !== SEED.usuario.senha) {
+    const encontrado = listarUsuarios(estado).find(
+      (u) => u.email.toLowerCase() === email && u.senha === senha,
+    );
+    if (!encontrado) {
       return erro(401, 'E-mail ou senha incorretos.');
     }
-    estado.sessao = { email: SEED.usuario.email };
+    estado.sessao = { email: encontrado.email };
     salvarEstado(estado, storage);
-    const { senha: _s, ...usuarioPublico } = SEED.usuario;
-    void _s;
-    return { data: { usuario: usuarioPublico } };
+    return { data: { usuario: usuarioSemSenha(encontrado) } };
   }
 
   if (method === 'DELETE' && pathname === '/sessao') {
@@ -362,9 +415,13 @@ export async function request(method, path, body, storage) {
   }
 
   if (method === 'GET' && pathname === '/sessao') {
-    const { senha: _s, ...usuarioPublico } = SEED.usuario;
-    void _s;
-    return { data: { usuario: usuarioPublico } };
+    const encontrado = listarUsuarios(estado).find(
+      (u) => u.email.toLowerCase() === String(estado.sessao.email ?? '').toLowerCase(),
+    );
+    if (!encontrado) {
+      return erro(401, 'Sessão não autenticada.');
+    }
+    return { data: { usuario: usuarioSemSenha(encontrado) } };
   }
 
   // Levantamentos

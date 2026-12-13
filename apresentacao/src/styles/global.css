@@ -249,6 +249,189 @@ a {
   color: var(--cor-texto-secundario);
 }
 
+.campo-senha-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.campo-senha-input {
+  padding-right: 46px;
+}
+
+.campo-senha-toggle {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: var(--raio-controle);
+  color: var(--cor-texto-secundario);
+  font-size: 1.125rem;
+  cursor: pointer;
+}
+
+.campo-senha-toggle:hover {
+  background: #edf2f7;
+  color: var(--cor-texto);
+}
+
+.alerta-sucesso {
+  background: #e6f4ea;
+  color: #1e4620;
+  border: 1px solid #b7dfbf;
+  border-left: 4px solid var(--cor-sucesso);
+  border-radius: var(--raio-controle);
+  padding: 12px 14px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  margin-bottom: var(--esp-4);
+}
+
+/* Autenticação (Login / Cadastro — inspiração .gov.br / .ufc.br) */
+.auth-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(340px, 5fr) minmax(360px, 6fr);
+}
+
+.auth-institucional {
+  background: var(--cor-primaria);
+  color: #ffffff;
+  padding: 56px 52px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.auth-institucional-conteudo {
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.auth-orgao {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #cbd5e0;
+  border-left: 3px solid #ffffff;
+  padding-left: 10px;
+}
+
+.auth-marca {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.auth-marca-icone {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--cor-primaria);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.auth-titulo {
+  color: #ffffff;
+  font-size: 1.75rem;
+  line-height: 1.3;
+  margin: 0;
+}
+
+.auth-descricao {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: #edf2f7;
+}
+
+.auth-referencias {
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  padding-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.875rem;
+  color: #e2e8f0;
+}
+
+.auth-painel-form {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 36px 24px;
+  background: var(--cor-fundo);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 460px;
+}
+
+.auth-abas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 4px;
+  background: #edf2f7;
+  border-radius: var(--raio-controle);
+  margin-bottom: var(--esp-5);
+}
+
+.auth-aba {
+  padding: 10px 12px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--cor-texto-secundario);
+  font-family: var(--fonte-corpo);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-aba.ativa {
+  background: #ffffff;
+  color: var(--cor-primaria);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.auth-grade-dupla {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 860px) {
+  .auth-shell {
+    grid-template-columns: 1fr;
+  }
+  .auth-institucional {
+    padding: 36px 24px;
+  }
+  .auth-grade-dupla {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
 /* Tabelas */
 .tabela-wrap {
   width: 100%;

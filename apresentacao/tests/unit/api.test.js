@@ -104,4 +104,29 @@ describe('mock/api.js', () => {
     await request('POST', '/demo/restaurar', null, st);
     await expect(request('GET', '/sessao', null, st)).rejects.toMatchObject({ status: 401 });
   });
+
+  it('cadastra novo usuário, impede e-mail/SIAPE duplicados e autentica com a nova conta', async () => {
+    const novo = {
+      nome: 'Carlos Eduardo Silva',
+      email: 'carlos@quixada.ufc.br',
+      siape: '2718281',
+      cargo: 'Assistente em Administração',
+      setor: 'Divisão de Compras — Campus Quixadá',
+      senha: 'segura123',
+    };
+    const res = await request('POST', '/usuarios', novo, st);
+    expect(res.data.usuario.nome).toBe('Carlos Eduardo Silva');
+    expect(res.data.usuario.senha).toBeUndefined();
+
+    await expect(request('POST', '/usuarios', novo, st)).rejects.toMatchObject({ status: 409 });
+    await expect(
+      request('POST', '/usuarios', { ...novo, email: 'outro@quixada.ufc.br' }, st),
+    ).rejects.toMatchObject({ status: 409 });
+
+    const login = await request('POST', '/sessao', { email: 'CARLOS@QUIXADA.UFC.BR', senha: 'segura123' }, st);
+    expect(login.data.usuario.nome).toBe('Carlos Eduardo Silva');
+
+    const sessao = await request('GET', '/sessao', null, st);
+    expect(sessao.data.usuario.siape).toBe('2718281');
+  });
 });
